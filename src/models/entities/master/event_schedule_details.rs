@@ -14,6 +14,8 @@ pub struct Model {
     pub message_text_id: String,
     pub notification_channel_type: i32,
     pub reactions: String,
+    /// アクション種別（NULLは通知として扱う）
+    pub action_type: Option<String>,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,
 }
@@ -37,6 +39,7 @@ impl ActiveModelBehavior for ActiveModel {
             message_text_id: sea_orm::NotSet,
             notification_channel_type: sea_orm::NotSet,
             reactions: sea_orm::NotSet,
+            action_type: sea_orm::NotSet,
             created_at: sea_orm::Set(now),
             updated_at: sea_orm::Set(now),
         }

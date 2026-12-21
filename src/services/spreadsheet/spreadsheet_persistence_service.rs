@@ -6,7 +6,9 @@
 /// - 参照整合性を考慮した削除処理
 /// - PostgresValueからSeaValueへの変換
 use chrono::Utc;
-use sea_orm::sea_query::{Alias, ArrayType, Expr, PostgresQueryBuilder, Query, Value as SeaValue};
+use sea_orm::sea_query::{
+    Alias, ArrayType, Expr, ExprTrait, PostgresQueryBuilder, Query, Value as SeaValue,
+};
 use sea_orm::{ConnectionTrait, DatabaseBackend, DatabaseTransaction, DbErr, Statement};
 
 use crate::errors::FacadeError;
@@ -57,6 +59,11 @@ impl SpreadsheetPersistenceService {
         if !self.should_use_upsert(table_name) {
             let mut delete = Query::delete();
             delete.from_table(table_ref.clone());
+            // guild取り込みでは実行guildの行のみを置き換える。
+            // RLSが設定されていないテーブルもあるため、条件で明示的に絞り込み他guildのデータを保護する。
+            if let Some(gid) = guild_id {
+                delete.and_where(Expr::col(Alias::new("guild_id")).eq(gid));
+            }
             let (delete_sql, delete_values) = delete.build(PostgresQueryBuilder);
 
             txn.execute_raw(Statement::from_sql_and_values(

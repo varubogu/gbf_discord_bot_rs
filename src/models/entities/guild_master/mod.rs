@@ -14,6 +14,8 @@ pub mod guild_event_schedule_details;
 pub mod guild_event_schedules;
 pub mod guild_message_texts;
 pub mod guild_quest_disables;
+pub mod guild_role_sync_mappings;
+pub mod guild_role_sync_members;
 pub mod guild_settings;
 pub mod guild_spreadsheet_exports;
 pub mod guild_spreadsheet_imports;

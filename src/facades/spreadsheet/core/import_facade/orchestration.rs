@@ -15,7 +15,8 @@ use crate::services::spreadsheet::{
 use crate::types::AUTO_RECRUITMENT_GLOBAL_RULE_GUILD_ID;
 
 use super::table_processing::{
-    process_single_table, take_table_definition, validate_imported_match_rule_data,
+    process_single_table, take_table_definition, validate_imported_event_detail_actions,
+    validate_imported_match_rule_data,
 };
 use super::{ImportConfig, ImportResult, SpreadsheetImportFacade, TableResultInfo, TableStatus};
 
@@ -134,25 +135,22 @@ impl SpreadsheetImportFacade {
             config.import_type_name
         );
 
-        // スケジュール再生成（global/guild共通、通知のみ）
-        if let Some(task_type) = config.schedule_regeneration_task_type() {
+        // スケジュール再生成（global/guild共通、イベント由来の通知・ロール同期）
+        if config.regenerates_event_schedules()
+            && let Some(app_state) = self.app_state.clone()
+        {
             info!(
                 guild_id = ?config.guild_id,
-                task_type = task_type.as_i32(),
                 "スケジュール自動再生成を開始します"
             );
-            let scheduler_facade = SchedulerFacade::new(self.app_state.clone());
+            let scheduler_facade = SchedulerFacade::new(app_state);
             let result = match config.guild_id {
                 Some(guild_id) => {
                     scheduler_facade
-                        .generate_schedules_for_guild(guild_id, Some(task_type))
+                        .generate_schedules_for_guild(guild_id, None)
                         .await
                 }
-                None => {
-                    scheduler_facade
-                        .generate_schedules_global(Some(task_type))
-                        .await
-                }
+                None => scheduler_facade.generate_schedules_global(None).await,
             };
 
             if let Err(e) = result {
@@ -307,10 +305,14 @@ async fn process_all_tables(
         });
     }
 
-    if let Some(guild_id) = config.guild_id {
-        validate_imported_match_rule_data(txn, guild_id).await?;
-    } else {
-        validate_imported_match_rule_data(txn, AUTO_RECRUITMENT_GLOBAL_RULE_GUILD_ID).await?;
+    if config.validate_after_import {
+        if let Some(guild_id) = config.guild_id {
+            validate_imported_match_rule_data(txn, guild_id).await?;
+        } else {
+            validate_imported_match_rule_data(txn, AUTO_RECRUITMENT_GLOBAL_RULE_GUILD_ID).await?;
+        }
+
+        validate_imported_event_detail_actions(txn, config.guild_id).await?;
     }
 
     Ok(ImportResult {

@@ -37,6 +37,19 @@ impl GuildMember {
     }
 }
 
+/// ギルドメンバー一覧用の要約データ
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuildMemberSummary {
+    /// ユーザーID
+    pub user_id: DiscordUserId,
+    /// 表示名（ニックネーム > グローバル表示名 > ユーザー名）
+    pub display_name: String,
+    /// ロールID一覧
+    pub roles: Vec<DiscordRoleId>,
+    /// botアカウントか
+    pub is_bot: bool,
+}
+
 /// ギルドロールデータ
 #[derive(Debug, Clone)]
 pub struct GuildRole {

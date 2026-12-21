@@ -5,6 +5,7 @@ use super::{
     DispatchGuildMessageTextRepository, DispatchMessageTextRepository,
     DispatchParticipantsRepository, DispatchRecruitmentRepository, SchedulerTaskDispatchFacade,
 };
+use crate::facades::role_sync::RoleSyncFacade;
 use crate::gateway::DiscordGateway;
 use crate::services::auto_recruitment::PeriodicMatchingService;
 use crate::services::guild_environment_service::GuildEnvironmentService;
@@ -27,7 +28,7 @@ use crate::services::schedule::{
 use crate::services::timezone_service::TimezoneService;
 use crate::types::Result;
 use chrono::{Duration, Utc};
-use sea_orm::{DatabaseConnection, DatabaseTransaction};
+use sea_orm::{DatabaseConnection, DatabaseTransaction, TransactionTrait};
 use std::sync::Arc;
 use tracing::{debug, error, info, warn};
 
@@ -115,6 +116,10 @@ where
                     self.run_message_deletion_task(txn, gateway, &support, task.id)
                         .await
                 }
+                9 => {
+                    self.run_role_sync_task(txn, db_conn, gateway, &support, task.id)
+                        .await
+                }
                 _ => {
                     warn!(
                         task_id = task.id,
@@ -127,6 +132,48 @@ where
         }
 
         Ok(())
+    }
+
+    /// task_type=9: ロール同期タスク
+    ///
+    /// スプレッドシート読み込みとDiscordへの反映に時間がかかるため、
+    /// 別トランザクションで実行中（running）に確定させたうえでバックグラウンド実行する。
+    /// これによりディスパッチ周期のトランザクションを長時間保持せず、次周期での重複実行も防ぐ。
+    async fn run_role_sync_task<G: DiscordGateway + Send + Sync + 'static>(
+        &self,
+        txn: &DatabaseTransaction,
+        db_conn: &DatabaseConnection,
+        gateway: &Arc<G>,
+        support: &ScheduledTaskDispatchSupportService,
+        task_id: i32,
+    ) {
+        info!(task_id, "ロール同期タスクを開始します");
+
+        let claimed = async {
+            let claim_txn = db_conn.begin().await?;
+            match support.mark_running(&claim_txn, task_id).await {
+                Ok(()) => {
+                    claim_txn.commit().await?;
+                    Ok::<(), crate::types::AppError>(())
+                }
+                Err(e) => {
+                    claim_txn.rollback().await?;
+                    Err(e)
+                }
+            }
+        }
+        .await;
+
+        if let Err(e) = claimed {
+            error!(task_id, error = %e, "ロール同期タスクを実行中にできませんでした");
+            support.mark_failed(txn, task_id).await;
+            return;
+        }
+
+        let facade = RoleSyncFacade::new(db_conn.clone(), Arc::clone(gateway), self.repos);
+        tokio::spawn(async move {
+            facade.run_scheduled_task(task_id).await;
+        });
     }
 
     /// task_type=1: 通知タスク

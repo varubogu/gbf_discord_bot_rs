@@ -10,6 +10,7 @@ pub mod message;
 pub mod number_normalizer;
 pub mod quest;
 pub mod recruitment;
+pub mod role_sync;
 pub mod schedule;
 pub mod spreadsheet;
 pub mod timezone_service;

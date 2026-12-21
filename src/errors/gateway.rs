@@ -72,6 +72,14 @@ pub enum GatewayError {
     #[error("ギルド絵文字取得に失敗しました: {0}")]
     GetEmojisFailed(String),
 
+    /// ギルドメンバー一覧取得に失敗した
+    #[error("ギルドメンバー一覧の取得に失敗しました: {0}")]
+    ListMembersFailed(String),
+
+    /// メンバーのロール変更に失敗した
+    #[error("メンバーのロール変更に失敗しました: {0}")]
+    ModifyMemberRoleFailed(String),
+
     /// HTTPクライアントが利用できない
     #[error("HTTPクライアントが利用できません")]
     HttpClientUnavailable,
@@ -172,6 +180,16 @@ impl GatewayError {
     /// Discord APIエラーからギルド絵文字取得失敗エラーを作成する
     pub fn get_emojis_failed(error: impl std::fmt::Display) -> Self {
         Self::GetEmojisFailed(error.to_string())
+    }
+
+    /// Discord APIエラーからギルドメンバー一覧取得失敗エラーを作成する
+    pub fn list_members_failed(error: impl std::fmt::Display) -> Self {
+        Self::ListMembersFailed(error.to_string())
+    }
+
+    /// Discord APIエラーからメンバーのロール変更失敗エラーを作成する
+    pub fn modify_member_role_failed(error: impl std::fmt::Display) -> Self {
+        Self::ModifyMemberRoleFailed(error.to_string())
     }
 
     /// リソースが見つからないエラーを作成する

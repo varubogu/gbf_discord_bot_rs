@@ -8,7 +8,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use poise::serenity_prelude::{
     ChannelId, ChannelType, CreateChannel, CreateMessage, EditChannel, EditMessage,
-    Error as SerenityError, GetMessages, GuildId, Http, HttpError, MessageId, ReactionType, UserId,
+    Error as SerenityError, GetMessages, GuildId, Http, HttpError, MessageId, ReactionType, RoleId,
+    UserId,
 };
 
 use crate::errors::GatewayError;
@@ -21,8 +22,9 @@ use crate::types::discord::{
     ChannelCreateParams, ChannelData, ChannelEditParams, ChannelKind, ComponentContent,
     ComponentData, DiscordChannelId, DiscordEmojiId, DiscordGuildId, DiscordInteractionId,
     DiscordMessageId, DiscordRoleId, DiscordUserId, EmbedContent, EmbedData, EmbedFieldData,
-    GuildEmoji, GuildMember, GuildRole, InteractionResponse, MessageContent, MessageData,
-    ReactionData, ReactionEmoji, SelectMenuContent, SelectMenuData, SelectMenuKindContent,
+    GuildEmoji, GuildMember, GuildMemberSummary, GuildRole, InteractionResponse, MessageContent,
+    MessageData, ReactionData, ReactionEmoji, SelectMenuContent, SelectMenuData,
+    SelectMenuKindContent,
 };
 
 fn serenity_message_id_opt(message_id: DiscordMessageId) -> Option<MessageId> {
@@ -1046,5 +1048,112 @@ impl DiscordGuildGateway for PoiseDiscordGateway {
                 available: emoji.available,
             })
             .collect())
+    }
+
+    async fn list_members(
+        &self,
+        guild_id: DiscordGuildId,
+    ) -> Result<Vec<GuildMemberSummary>, GatewayError> {
+        // Discord APIの1回あたりの取得上限
+        const PAGE_SIZE: u64 = 1000;
+
+        let serenity_guild_id = GuildId::new(guild_id.get());
+        let mut summaries = Vec::new();
+        let mut after: Option<UserId> = None;
+
+        loop {
+            let page = serenity_guild_id
+                .members(&self.http, Some(PAGE_SIZE), after)
+                .await
+                .map_err(GatewayError::list_members_failed)?;
+            let page_len = page.len();
+
+            for member in page {
+                after = Some(member.user.id);
+                let display_name = member
+                    .nick
+                    .clone()
+                    .or_else(|| member.user.global_name.clone())
+                    .unwrap_or_else(|| member.user.name.clone());
+                summaries.push(GuildMemberSummary {
+                    user_id: DiscordUserId::new(member.user.id.get()),
+                    display_name,
+                    roles: member
+                        .roles
+                        .iter()
+                        .map(|r| DiscordRoleId::new(r.get()))
+                        .collect(),
+                    is_bot: member.user.bot,
+                });
+            }
+
+            if (page_len as u64) < PAGE_SIZE {
+                break;
+            }
+        }
+
+        Ok(summaries)
+    }
+
+    async fn get_current_member(
+        &self,
+        guild_id: DiscordGuildId,
+    ) -> Result<GuildMember, GatewayError> {
+        let member = self
+            .http
+            .get_current_user_guild_member(GuildId::new(guild_id.get()))
+            .await
+            .map_err(GatewayError::get_member_failed)?;
+
+        Ok(GuildMember {
+            user_id: DiscordUserId::new(member.user.id.get()),
+            guild_id,
+            nickname: member.nick,
+            roles: member
+                .roles
+                .iter()
+                .map(|r| DiscordRoleId::new(r.get()))
+                .collect(),
+            joined_at: member.joined_at.map(|t| t.to_string()),
+            premium_since: member.premium_since.map(|t| t.to_string()),
+            deaf: member.deaf,
+            mute: member.mute,
+        })
+    }
+
+    async fn add_member_role(
+        &self,
+        guild_id: DiscordGuildId,
+        user_id: DiscordUserId,
+        role_id: DiscordRoleId,
+        audit_log_reason: Option<String>,
+    ) -> Result<(), GatewayError> {
+        self.http
+            .add_member_role(
+                GuildId::new(guild_id.get()),
+                UserId::new(user_id.get()),
+                RoleId::new(role_id.get()),
+                audit_log_reason.as_deref(),
+            )
+            .await
+            .map_err(GatewayError::modify_member_role_failed)
+    }
+
+    async fn remove_member_role(
+        &self,
+        guild_id: DiscordGuildId,
+        user_id: DiscordUserId,
+        role_id: DiscordRoleId,
+        audit_log_reason: Option<String>,
+    ) -> Result<(), GatewayError> {
+        self.http
+            .remove_member_role(
+                GuildId::new(guild_id.get()),
+                UserId::new(user_id.get()),
+                RoleId::new(role_id.get()),
+                audit_log_reason.as_deref(),
+            )
+            .await
+            .map_err(GatewayError::modify_member_role_failed)
     }
 }

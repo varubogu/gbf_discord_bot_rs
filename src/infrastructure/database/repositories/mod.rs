@@ -14,7 +14,8 @@ pub use auto_recruitment::{
 pub use guild::{
     SeaOrmGuildChannelRepository, SeaOrmGuildEnvironmentRepository,
     SeaOrmGuildMessageTextRepository, SeaOrmGuildQuestDisableRepository, SeaOrmGuildRepository,
-    SeaOrmGuildSettingsRepository, SeaOrmGuildSpreadsheetConfigRepository,
+    SeaOrmGuildRoleSyncRepository, SeaOrmGuildSettingsRepository,
+    SeaOrmGuildSpreadsheetConfigRepository,
 };
 pub use master_data::{
     SeaOrmBattleStyleRepository, SeaOrmChannelTypeRepository, SeaOrmEnvironmentRepository,
@@ -32,6 +33,7 @@ pub use schedule::{
     SeaOrmScheduledTaskDismissalRepository, SeaOrmScheduledTaskDissolutionRepository,
     SeaOrmScheduledTaskRecruitmentMessageDeletionRepository,
     SeaOrmScheduledTaskRecurringRecruitmentRepository, SeaOrmScheduledTaskRepository,
+    SeaOrmScheduledTaskRoleSyncRepository,
 };
 
 pub use guild::guild_channel_repository;

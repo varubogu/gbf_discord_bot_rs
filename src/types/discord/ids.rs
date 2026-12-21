@@ -144,7 +144,7 @@ impl fmt::Display for DiscordGuildId {
 }
 
 /// DiscordユーザーID
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DiscordUserId(pub u64);
 
 impl DiscordUserId {
@@ -190,7 +190,7 @@ impl fmt::Display for DiscordUserId {
 }
 
 /// DiscordロールID
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DiscordRoleId(pub u64);
 
 impl DiscordRoleId {

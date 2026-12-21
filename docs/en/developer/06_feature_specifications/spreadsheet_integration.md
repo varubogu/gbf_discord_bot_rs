@@ -32,8 +32,9 @@ This integration provides two variants:
 
 - **Target data**: `guild_messages`, `guild_event_schedules`, etc. (guild-specific data) + spreadsheet configuration tables (`guild_spreadsheet_imports` / `guild_spreadsheet_exports`)
 - **Additional auto-recruitment setting data**: `auto_recruitment_match_rules`, `auto_recruitment_match_rule_quotas`
+- **Role sync data**: `guild_role_sync_members` (crew member list), `guild_role_sync_mappings` (role settings). Imported only from the guild spreadsheet ([role_sync.md](role_sync.md))
 - **Who can run**: users with the `gbf_bot_control` role
-- **Impact scope**: only the guild where the command is executed
+- **Impact scope**: only the guild where the command is executed. The replace-all on import is limited to rows whose `guild_id` is the executing guild, so other guilds' data is never deleted regardless of RLS
 - **Commands**:
   - `/gspread_regist` - register spreadsheets for a guild
   - `/gspread_load` - Google Sheets → PostgreSQL
