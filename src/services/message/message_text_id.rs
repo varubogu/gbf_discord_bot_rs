@@ -509,6 +509,44 @@ pub mod keys {
     pub const HELP_NAVIGATOR_BUTTON_TO_INDEX: &str = "help.navigator.button.to_index";
     pub const HELP_NAVIGATOR_JUMP_PLACEHOLDER: &str = "help.navigator.jump.placeholder";
     pub const HELP_NAVIGATOR_FOOTER: &str = "help.navigator.footer";
+
+    // Role sync messages
+    pub const ROLE_SYNC_REPORT_PREVIEW_HEADER: &str = "role_sync.report.preview_header";
+    pub const ROLE_SYNC_REPORT_APPLY_HEADER: &str = "role_sync.report.apply_header";
+    pub const ROLE_SYNC_REPORT_NO_CHANGES: &str = "role_sync.report.no_changes";
+    pub const ROLE_SYNC_REPORT_CHANGE_LINE: &str = "role_sync.report.change_line";
+    pub const ROLE_SYNC_REPORT_ADDED_ROLES: &str = "role_sync.report.added_roles";
+    pub const ROLE_SYNC_REPORT_REMOVED_ROLES: &str = "role_sync.report.removed_roles";
+    pub const ROLE_SYNC_REPORT_TRUNCATED: &str = "role_sync.report.truncated";
+    pub const ROLE_SYNC_REPORT_WARNINGS_HEADER: &str = "role_sync.report.warnings_header";
+    pub const ROLE_SYNC_REPORT_FAILURES_HEADER: &str = "role_sync.report.failures_header";
+    pub const ROLE_SYNC_REPORT_FAILURE_LINE: &str = "role_sync.report.failure_line";
+    pub const ROLE_SYNC_REPORT_REMOVAL_LIMIT_WARNING: &str =
+        "role_sync.report.removal_limit_warning";
+    pub const ROLE_SYNC_REPORT_ABORTED: &str = "role_sync.report.aborted";
+    pub const ROLE_SYNC_REPORT_NOTIFICATION_CHANNEL_UNRESOLVED: &str =
+        "role_sync.report.notification_channel_unresolved";
+    pub const ROLE_SYNC_WARNING_EMPTY_USER_IDS: &str = "role_sync.warning.empty_user_ids";
+    pub const ROLE_SYNC_WARNING_INVALID_USER_ID: &str = "role_sync.warning.invalid_user_id";
+    pub const ROLE_SYNC_WARNING_USER_NOT_IN_GUILD: &str = "role_sync.warning.user_not_in_guild";
+    pub const ROLE_SYNC_ABORT_EMPTY_MAPPINGS: &str = "role_sync.abort.empty_mappings";
+    pub const ROLE_SYNC_ABORT_EMPTY_MEMBERS: &str = "role_sync.abort.empty_members";
+    pub const ROLE_SYNC_ABORT_CREW_WITHOUT_MEMBERS: &str = "role_sync.abort.crew_without_members";
+    pub const ROLE_SYNC_ABORT_ROLE_NOT_FOUND: &str = "role_sync.abort.role_not_found";
+    pub const ROLE_SYNC_ABORT_ROLE_EVERYONE: &str = "role_sync.abort.role_everyone";
+    pub const ROLE_SYNC_ABORT_ROLE_INTEGRATION: &str = "role_sync.abort.role_integration";
+    pub const ROLE_SYNC_ABORT_ROLE_ABOVE_BOT: &str = "role_sync.abort.role_above_bot";
+    pub const ROLE_SYNC_ABORT_REMOVAL_LIMIT_EXCEEDED: &str =
+        "role_sync.abort.removal_limit_exceeded";
+    pub const ROLE_SYNC_ABORT_SPREADSHEET_NOT_REGISTERED: &str =
+        "role_sync.abort.spreadsheet_not_registered";
+    pub const ROLE_SYNC_ABORT_SHEET_IMPORT_FAILED: &str = "role_sync.abort.sheet_import_failed";
+    pub const ROLE_SYNC_ABORT_SHEET_MISSING: &str = "role_sync.abort.sheet_missing";
+    pub const ROLE_SYNC_ABORT_DISCORD_FETCH_FAILED: &str = "role_sync.abort.discord_fetch_failed";
+    pub const ROLE_SYNC_ABORT_ALREADY_RUNNING: &str = "role_sync.abort.already_running";
+    pub const ROLE_SYNC_ABORT_INTERNAL_ERROR: &str = "role_sync.abort.internal_error";
+    pub const ROLE_SYNC_AUDIT_LOG_REASON: &str = "role_sync.audit_log_reason";
+    pub const ROLE_SYNC_COMMAND_RUNNING: &str = "role_sync.command.running";
 }
 
 /// メッセージID定義
@@ -892,6 +930,39 @@ pub enum MessageTextId {
     HelpNavigatorButtonToIndex,
     HelpNavigatorJumpPlaceholder,
     HelpNavigatorFooter,
+    // Role sync messages
+    RoleSyncReportPreviewHeader,
+    RoleSyncReportApplyHeader,
+    RoleSyncReportNoChanges,
+    RoleSyncReportChangeLine,
+    RoleSyncReportAddedRoles,
+    RoleSyncReportRemovedRoles,
+    RoleSyncReportTruncated,
+    RoleSyncReportWarningsHeader,
+    RoleSyncReportFailuresHeader,
+    RoleSyncReportFailureLine,
+    RoleSyncReportRemovalLimitWarning,
+    RoleSyncReportAborted,
+    RoleSyncReportNotificationChannelUnresolved,
+    RoleSyncWarningEmptyUserIds,
+    RoleSyncWarningInvalidUserId,
+    RoleSyncWarningUserNotInGuild,
+    RoleSyncAbortEmptyMappings,
+    RoleSyncAbortEmptyMembers,
+    RoleSyncAbortCrewWithoutMembers,
+    RoleSyncAbortRoleNotFound,
+    RoleSyncAbortRoleEveryone,
+    RoleSyncAbortRoleIntegration,
+    RoleSyncAbortRoleAboveBot,
+    RoleSyncAbortRemovalLimitExceeded,
+    RoleSyncAbortSpreadsheetNotRegistered,
+    RoleSyncAbortSheetImportFailed,
+    RoleSyncAbortSheetMissing,
+    RoleSyncAbortDiscordFetchFailed,
+    RoleSyncAbortAlreadyRunning,
+    RoleSyncAbortInternalError,
+    RoleSyncAuditLogReason,
+    RoleSyncCommandRunning,
 }
 
 impl MessageTextId {
@@ -1627,6 +1698,54 @@ impl MessageTextId {
             MessageTextId::HelpNavigatorButtonToIndex => keys::HELP_NAVIGATOR_BUTTON_TO_INDEX,
             MessageTextId::HelpNavigatorJumpPlaceholder => keys::HELP_NAVIGATOR_JUMP_PLACEHOLDER,
             MessageTextId::HelpNavigatorFooter => keys::HELP_NAVIGATOR_FOOTER,
+            MessageTextId::RoleSyncReportPreviewHeader => keys::ROLE_SYNC_REPORT_PREVIEW_HEADER,
+            MessageTextId::RoleSyncReportApplyHeader => keys::ROLE_SYNC_REPORT_APPLY_HEADER,
+            MessageTextId::RoleSyncReportNoChanges => keys::ROLE_SYNC_REPORT_NO_CHANGES,
+            MessageTextId::RoleSyncReportChangeLine => keys::ROLE_SYNC_REPORT_CHANGE_LINE,
+            MessageTextId::RoleSyncReportAddedRoles => keys::ROLE_SYNC_REPORT_ADDED_ROLES,
+            MessageTextId::RoleSyncReportRemovedRoles => keys::ROLE_SYNC_REPORT_REMOVED_ROLES,
+            MessageTextId::RoleSyncReportTruncated => keys::ROLE_SYNC_REPORT_TRUNCATED,
+            MessageTextId::RoleSyncReportWarningsHeader => keys::ROLE_SYNC_REPORT_WARNINGS_HEADER,
+            MessageTextId::RoleSyncReportFailuresHeader => keys::ROLE_SYNC_REPORT_FAILURES_HEADER,
+            MessageTextId::RoleSyncReportFailureLine => keys::ROLE_SYNC_REPORT_FAILURE_LINE,
+            MessageTextId::RoleSyncReportRemovalLimitWarning => {
+                keys::ROLE_SYNC_REPORT_REMOVAL_LIMIT_WARNING
+            }
+            MessageTextId::RoleSyncReportAborted => keys::ROLE_SYNC_REPORT_ABORTED,
+            MessageTextId::RoleSyncReportNotificationChannelUnresolved => {
+                keys::ROLE_SYNC_REPORT_NOTIFICATION_CHANNEL_UNRESOLVED
+            }
+            MessageTextId::RoleSyncWarningEmptyUserIds => keys::ROLE_SYNC_WARNING_EMPTY_USER_IDS,
+            MessageTextId::RoleSyncWarningInvalidUserId => keys::ROLE_SYNC_WARNING_INVALID_USER_ID,
+            MessageTextId::RoleSyncWarningUserNotInGuild => {
+                keys::ROLE_SYNC_WARNING_USER_NOT_IN_GUILD
+            }
+            MessageTextId::RoleSyncAbortEmptyMappings => keys::ROLE_SYNC_ABORT_EMPTY_MAPPINGS,
+            MessageTextId::RoleSyncAbortEmptyMembers => keys::ROLE_SYNC_ABORT_EMPTY_MEMBERS,
+            MessageTextId::RoleSyncAbortCrewWithoutMembers => {
+                keys::ROLE_SYNC_ABORT_CREW_WITHOUT_MEMBERS
+            }
+            MessageTextId::RoleSyncAbortRoleNotFound => keys::ROLE_SYNC_ABORT_ROLE_NOT_FOUND,
+            MessageTextId::RoleSyncAbortRoleEveryone => keys::ROLE_SYNC_ABORT_ROLE_EVERYONE,
+            MessageTextId::RoleSyncAbortRoleIntegration => keys::ROLE_SYNC_ABORT_ROLE_INTEGRATION,
+            MessageTextId::RoleSyncAbortRoleAboveBot => keys::ROLE_SYNC_ABORT_ROLE_ABOVE_BOT,
+            MessageTextId::RoleSyncAbortRemovalLimitExceeded => {
+                keys::ROLE_SYNC_ABORT_REMOVAL_LIMIT_EXCEEDED
+            }
+            MessageTextId::RoleSyncAbortSpreadsheetNotRegistered => {
+                keys::ROLE_SYNC_ABORT_SPREADSHEET_NOT_REGISTERED
+            }
+            MessageTextId::RoleSyncAbortSheetImportFailed => {
+                keys::ROLE_SYNC_ABORT_SHEET_IMPORT_FAILED
+            }
+            MessageTextId::RoleSyncAbortSheetMissing => keys::ROLE_SYNC_ABORT_SHEET_MISSING,
+            MessageTextId::RoleSyncAbortDiscordFetchFailed => {
+                keys::ROLE_SYNC_ABORT_DISCORD_FETCH_FAILED
+            }
+            MessageTextId::RoleSyncAbortAlreadyRunning => keys::ROLE_SYNC_ABORT_ALREADY_RUNNING,
+            MessageTextId::RoleSyncAbortInternalError => keys::ROLE_SYNC_ABORT_INTERNAL_ERROR,
+            MessageTextId::RoleSyncAuditLogReason => keys::ROLE_SYNC_AUDIT_LOG_REASON,
+            MessageTextId::RoleSyncCommandRunning => keys::ROLE_SYNC_COMMAND_RUNNING,
         }
     }
 }
@@ -2196,6 +2315,38 @@ mod tests {
             MessageTextId::HelpNavigatorButtonToIndex,
             MessageTextId::HelpNavigatorJumpPlaceholder,
             MessageTextId::HelpNavigatorFooter,
+            MessageTextId::RoleSyncReportPreviewHeader,
+            MessageTextId::RoleSyncReportApplyHeader,
+            MessageTextId::RoleSyncReportNoChanges,
+            MessageTextId::RoleSyncReportChangeLine,
+            MessageTextId::RoleSyncReportAddedRoles,
+            MessageTextId::RoleSyncReportRemovedRoles,
+            MessageTextId::RoleSyncReportTruncated,
+            MessageTextId::RoleSyncReportWarningsHeader,
+            MessageTextId::RoleSyncReportFailuresHeader,
+            MessageTextId::RoleSyncReportFailureLine,
+            MessageTextId::RoleSyncReportRemovalLimitWarning,
+            MessageTextId::RoleSyncReportAborted,
+            MessageTextId::RoleSyncReportNotificationChannelUnresolved,
+            MessageTextId::RoleSyncWarningEmptyUserIds,
+            MessageTextId::RoleSyncWarningInvalidUserId,
+            MessageTextId::RoleSyncWarningUserNotInGuild,
+            MessageTextId::RoleSyncAbortEmptyMappings,
+            MessageTextId::RoleSyncAbortEmptyMembers,
+            MessageTextId::RoleSyncAbortCrewWithoutMembers,
+            MessageTextId::RoleSyncAbortRoleNotFound,
+            MessageTextId::RoleSyncAbortRoleEveryone,
+            MessageTextId::RoleSyncAbortRoleIntegration,
+            MessageTextId::RoleSyncAbortRoleAboveBot,
+            MessageTextId::RoleSyncAbortRemovalLimitExceeded,
+            MessageTextId::RoleSyncAbortSpreadsheetNotRegistered,
+            MessageTextId::RoleSyncAbortSheetImportFailed,
+            MessageTextId::RoleSyncAbortSheetMissing,
+            MessageTextId::RoleSyncAbortDiscordFetchFailed,
+            MessageTextId::RoleSyncAbortAlreadyRunning,
+            MessageTextId::RoleSyncAbortInternalError,
+            MessageTextId::RoleSyncAuditLogReason,
+            MessageTextId::RoleSyncCommandRunning,
         ];
 
         let mut unique_message_ids = HashSet::new();

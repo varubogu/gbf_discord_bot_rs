@@ -1,4 +1,5 @@
 use crate::di::Repositories;
+use crate::models::entities::worker::scheduled_tasks::TaskExecutionStatus;
 use crate::models::entities::worker::{notifications, scheduled_tasks};
 use crate::repository::schedule::{NotificationRepository, ScheduledTaskRepository};
 use crate::types::Result;
@@ -55,6 +56,15 @@ impl ScheduledTaskDispatchSupportService {
         self.repos
             .scheduled_task
             .mark_as_succeeded_with_warning(txn, task_id)
+            .await?;
+        Ok(())
+    }
+
+    /// タスクを実行中にマーク（バックグラウンド実行するタスク向け）
+    pub async fn mark_running(&self, txn: &DatabaseTransaction, task_id: i32) -> Result<()> {
+        self.repos
+            .scheduled_task
+            .update_execution_status(txn, task_id, TaskExecutionStatus::Running)
             .await?;
         Ok(())
     }

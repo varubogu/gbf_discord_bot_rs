@@ -23,6 +23,7 @@ Major variants of `ScheduledTaskType`:
 - `6: AutoRecruitmentRotation` rotate auto-recruitment dates
 - `7: AutoMatching` run auto-matching
 - `8: RecruitmentMessageDeletion` delete original Discord recruitment posts
+- `9: RoleSync` role sync triggered by event detail actions
 
 ## Task execution status (`scheduled_tasks.execution_status`)
 
@@ -32,12 +33,14 @@ Task execution status is managed by PostgreSQL ENUM (`worker.task_execution_stat
 - `succeeded`: completed successfully
 - `succeeded_with_warning`: completed successfully with warning(s)
 - `failed`: completed with error
+- `running`: running in the background (used only by long-running tasks)
 
 Policy:
 
 - Scheduler execution targets only `pending`
 - `succeeded_with_warning` is treated as completed and is not automatically retried
 - `failed` is treated as an error completion and is not automatically retried (recover separately when needed)
+- `running` exists so that the dispatch cycle does not hold its transaction for a long time: the status is committed in a separate transaction, the task runs in the background, and its final status is recorded on completion. Tasks left in `running` by a process stop are not retried automatically
 
 ## Detailed specification by task type
 

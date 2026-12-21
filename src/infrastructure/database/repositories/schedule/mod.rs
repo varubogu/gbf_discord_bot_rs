@@ -11,6 +11,7 @@ pub mod scheduled_task_dissolution_repository;
 pub mod scheduled_task_recruitment_message_deletion_repository;
 pub mod scheduled_task_recurring_recruitment_repository;
 pub mod scheduled_task_repository;
+pub mod scheduled_task_role_sync_repository;
 
 pub use battle_recruitment_dismissal_repository::SeaOrmBattleRecruitmentDismissalRepository;
 pub use battle_recruitment_schedule_dismissal_repository::SeaOrmBattleRecruitmentScheduleDismissalRepository;
@@ -25,3 +26,4 @@ pub use scheduled_task_dissolution_repository::SeaOrmScheduledTaskDissolutionRep
 pub use scheduled_task_recruitment_message_deletion_repository::SeaOrmScheduledTaskRecruitmentMessageDeletionRepository;
 pub use scheduled_task_recurring_recruitment_repository::SeaOrmScheduledTaskRecurringRecruitmentRepository;
 pub use scheduled_task_repository::SeaOrmScheduledTaskRepository;
+pub use scheduled_task_role_sync_repository::SeaOrmScheduledTaskRoleSyncRepository;

@@ -4,6 +4,7 @@ use crate::models::entities::guild_master::{
 use crate::models::entities::master::{event_schedule_details, event_schedules};
 use crate::models::entities::worker::scheduled_tasks::ScheduledTaskType;
 use crate::services::schedule::ScheduleCalculator;
+use crate::services::schedule::event_detail_action::{EventDetailAction, RoleSyncMode};
 use crate::services::schedule::schedule_calculator::CalculatedSchedule;
 use crate::types::{AppState, Result};
 use sea_orm::DatabaseTransaction;
@@ -17,6 +18,7 @@ use crate::repository::LastProcessTimeRepository;
 use crate::repository::schedule::{
     BattleRecruitmentScheduleRepository, NotificationRelEventScheduleRepository,
     NotificationRepository, ScheduleRepository, ScheduledTaskRepository,
+    ScheduledTaskRoleSyncRepository,
 };
 use sea_orm::DatabaseConnection;
 
@@ -26,6 +28,28 @@ struct NotificationSchedulePlanStats {
     planned: usize,
     skipped_channel_unresolved: usize,
     skipped_datetime_calc_failed: usize,
+    planned_role_syncs: usize,
+    skipped_invalid_action: usize,
+}
+
+/// イベント詳細から計算されたロール同期スケジュール
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CalculatedRoleSyncSchedule {
+    schedule_datetime: chrono::DateTime<chrono::Utc>,
+    guild_id: i64,
+    mode: RoleSyncMode,
+    /// 同期完了通知のメッセージテキストID
+    message_text_id: String,
+    /// 同期完了通知の投稿先（解決できない場合は通知しない）
+    channel_id: Option<i64>,
+}
+
+/// イベント詳細から計算されたスケジュール一式
+#[derive(Debug, Default)]
+struct EventSchedulePlan {
+    notifications: Vec<CalculatedSchedule>,
+    role_syncs: Vec<CalculatedRoleSyncSchedule>,
+    stats: NotificationSchedulePlanStats,
 }
 
 fn resolve_target_task_types(task_type: Option<ScheduledTaskType>) -> Vec<ScheduledTaskType> {
@@ -35,7 +59,7 @@ fn resolve_target_task_types(task_type: Option<ScheduledTaskType>) -> Vec<Schedu
     }
 }
 
-fn all_task_types() -> [ScheduledTaskType; 8] {
+fn all_task_types() -> [ScheduledTaskType; 9] {
     [
         ScheduledTaskType::Notification,
         ScheduledTaskType::Dissolution,
@@ -45,9 +69,12 @@ fn all_task_types() -> [ScheduledTaskType; 8] {
         ScheduledTaskType::AutoRecruitmentRotation,
         ScheduledTaskType::AutoMatching,
         ScheduledTaskType::RecruitmentMessageDeletion,
+        ScheduledTaskType::RoleSync,
     ]
 }
 
+/// 通知スケジュールのみを計算する（既存テスト向けの互換関数）
+#[cfg(test)]
 fn plan_notification_schedules(
     calculator: &ScheduleCalculator,
     global_event_schedules: Vec<event_schedules::Model>,
@@ -56,6 +83,26 @@ fn plan_notification_schedules(
     guild_event_schedule_details: Vec<guild_event_schedule_details::Model>,
     guild_channels_by_guild: HashMap<i64, HashMap<i32, i64>>,
 ) -> Result<(Vec<CalculatedSchedule>, NotificationSchedulePlanStats)> {
+    let plan = plan_event_schedules(
+        calculator,
+        global_event_schedules,
+        global_event_schedule_details,
+        guild_event_schedules,
+        guild_event_schedule_details,
+        guild_channels_by_guild,
+    )?;
+    Ok((plan.notifications, plan.stats))
+}
+
+/// イベントスケジュールと詳細を統合し、アクションごとのスケジュールを計算する
+fn plan_event_schedules(
+    calculator: &ScheduleCalculator,
+    global_event_schedules: Vec<event_schedules::Model>,
+    global_event_schedule_details: Vec<event_schedule_details::Model>,
+    guild_event_schedules: Vec<guild_event_schedules::Model>,
+    guild_event_schedule_details: Vec<guild_event_schedule_details::Model>,
+    guild_channels_by_guild: HashMap<i64, HashMap<i32, i64>>,
+) -> Result<EventSchedulePlan> {
     let mut stats = NotificationSchedulePlanStats::default();
 
     let global_schedule_ids: HashSet<uuid::Uuid> =
@@ -111,6 +158,7 @@ fn plan_notification_schedules(
     stats.target_guilds = target_guild_ids.len();
 
     let mut results = Vec::new();
+    let mut role_syncs = Vec::new();
 
     for guild_id in target_guild_ids {
         let guild_channels = guild_channels_by_guild.get(&guild_id);
@@ -164,6 +212,69 @@ fn plan_notification_schedules(
             for detail_id in detail_ids {
                 let global_detail = global_details_for_profile.and_then(|m| m.get(&detail_id));
                 let guild_detail = guild_details_for_profile.and_then(|m| m.get(&detail_id));
+
+                // アクション種別を解決（guild詳細が優先）
+                let action_type = match (guild_detail, global_detail) {
+                    (Some(detail), _) => detail.action_type.as_deref(),
+                    (None, Some(detail)) => detail.action_type.as_deref(),
+                    (None, None) => None,
+                };
+                let action = match EventDetailAction::parse(action_type) {
+                    Ok(action) => action,
+                    Err(value) => {
+                        stats.skipped_invalid_action += 1;
+                        warn!(
+                            guild_id = guild_id,
+                            detail_id = %detail_id,
+                            action_type = %value,
+                            "未知のアクション種別のためスキップします"
+                        );
+                        continue;
+                    }
+                };
+
+                if let EventDetailAction::RoleSync(mode) = action {
+                    // guild専用アクションはguild自身の詳細で定義された場合のみ生成する
+                    let Some(guild_detail) = guild_detail else {
+                        stats.skipped_invalid_action += 1;
+                        warn!(
+                            guild_id = guild_id,
+                            detail_id = %detail_id,
+                            "guild専用アクションがglobal詳細に定義されているためスキップします"
+                        );
+                        continue;
+                    };
+
+                    let channel_id =
+                        resolve_channel_id(guild_id, guild_channels, Some(guild_detail), None);
+                    let detail_for_calc = to_master_event_schedule_detail(guild_detail);
+
+                    match calculator.calculate_datetimes(&event_schedule, &detail_for_calc) {
+                        Ok(schedule_datetimes) => {
+                            for schedule_datetime in schedule_datetimes {
+                                role_syncs.push(CalculatedRoleSyncSchedule {
+                                    schedule_datetime,
+                                    guild_id,
+                                    mode,
+                                    message_text_id: guild_detail.message_text_id.clone(),
+                                    channel_id,
+                                });
+                                stats.planned_role_syncs += 1;
+                            }
+                        }
+                        Err(e) => {
+                            stats.skipped_datetime_calc_failed += 1;
+                            warn!(
+                                error = %e,
+                                guild_id = guild_id,
+                                profile = %event_schedule.profile,
+                                detail_id = %detail_id,
+                                "スケジュール日時の計算に失敗しました"
+                            );
+                        }
+                    }
+                    continue;
+                }
 
                 let message_text_id = if let Some(guild_detail) = guild_detail {
                     guild_detail.message_text_id.clone()
@@ -241,7 +352,11 @@ fn plan_notification_schedules(
         }
     }
 
-    Ok((results, stats))
+    Ok(EventSchedulePlan {
+        notifications: results,
+        role_syncs,
+        stats,
+    })
 }
 
 fn resolve_channel_id(
@@ -306,13 +421,14 @@ fn to_master_event_schedule_detail(
         message_text_id: detail.message_text_id.clone(),
         notification_channel_type: detail.notification_channel_type,
         reactions: detail.reactions.clone(),
+        action_type: detail.action_type.clone(),
         created_at: detail.created_at,
         updated_at: detail.updated_at,
     }
 }
 
 /// スケジューラーサービス
-pub struct SchedulerService<SR, NR, NRER, STR, BRSR, LPTR>
+pub struct SchedulerService<SR, NR, NRER, STR, BRSR, LPTR, RSR>
 where
     SR: ScheduleRepository,
     NR: NotificationRepository,
@@ -320,6 +436,7 @@ where
     STR: ScheduledTaskRepository,
     BRSR: BattleRecruitmentScheduleRepository,
     LPTR: LastProcessTimeRepository,
+    RSR: ScheduledTaskRoleSyncRepository,
 {
     schedule_repo: SR,
     notification_repo: NR,
@@ -327,9 +444,10 @@ where
     scheduled_task_repo: STR,
     battle_recruitment_schedule_repo: BRSR,
     last_process_time_repo: LPTR,
+    role_sync_repo: RSR,
 }
 
-impl<SR, NR, NRER, STR, BRSR, LPTR> SchedulerService<SR, NR, NRER, STR, BRSR, LPTR>
+impl<SR, NR, NRER, STR, BRSR, LPTR, RSR> SchedulerService<SR, NR, NRER, STR, BRSR, LPTR, RSR>
 where
     SR: ScheduleRepository,
     NR: NotificationRepository,
@@ -337,6 +455,7 @@ where
     STR: ScheduledTaskRepository,
     BRSR: BattleRecruitmentScheduleRepository,
     LPTR: LastProcessTimeRepository,
+    RSR: ScheduledTaskRoleSyncRepository,
 {
     pub fn new(
         schedule_repo: SR,
@@ -345,6 +464,7 @@ where
         scheduled_task_repo: STR,
         battle_recruitment_schedule_repo: BRSR,
         last_process_time_repo: LPTR,
+        role_sync_repo: RSR,
     ) -> Self {
         Self {
             schedule_repo,
@@ -353,6 +473,7 @@ where
             scheduled_task_repo,
             battle_recruitment_schedule_repo,
             last_process_time_repo,
+            role_sync_repo,
         }
     }
 
@@ -400,13 +521,13 @@ where
         task_type: Option<ScheduledTaskType>,
     ) -> Result<()> {
         let target_task_types = resolve_target_task_types(task_type);
+        let regenerate_notifications = target_task_types.contains(&ScheduledTaskType::Notification);
+        let regenerate_role_syncs = target_task_types.contains(&ScheduledTaskType::RoleSync);
 
         if task_type.is_some() {
-            for unsupported_task_type in target_task_types
-                .iter()
-                .copied()
-                .filter(|t| *t != ScheduledTaskType::Notification)
-            {
+            for unsupported_task_type in target_task_types.iter().copied().filter(|t| {
+                *t != ScheduledTaskType::Notification && *t != ScheduledTaskType::RoleSync
+            }) {
                 warn!(
                     task_type = unsupported_task_type.as_i32(),
                     description = unsupported_task_type.description(),
@@ -415,7 +536,7 @@ where
             }
         }
 
-        if !target_task_types.contains(&ScheduledTaskType::Notification) {
+        if !regenerate_notifications && !regenerate_role_syncs {
             let task_type_label = task_type.map(|value| value.description()).unwrap_or("不明");
             return Err(crate::types::AppError::Business {
                 message: format!("指定されたタスク種別（{task_type_label}）の再生成は未実装です"),
@@ -424,29 +545,45 @@ where
 
         let calculator = ScheduleCalculator::new(app_state.config.max_schedule_days_outside_event);
 
-        // 既存の通知スケジュールをクリア（CASCADEで関連通知・リレーションも削除）
-        let deleted_tasks = match target_guild_id {
-            Some(guild_id) => {
-                self.scheduled_task_repo
-                    .delete_all_by_task_type_and_guild(
-                        txn,
-                        ScheduledTaskType::Notification.as_i32(),
-                        guild_id,
-                    )
-                    .await?
-            }
-            None => {
-                self.scheduled_task_repo
-                    .delete_all_by_task_type(txn, ScheduledTaskType::Notification.as_i32())
-                    .await?
-            }
-        };
+        if regenerate_notifications {
+            // 既存の通知スケジュールをクリア（CASCADEで関連通知・リレーションも削除）
+            let deleted_tasks = match target_guild_id {
+                Some(guild_id) => {
+                    self.scheduled_task_repo
+                        .delete_all_by_task_type_and_guild(
+                            txn,
+                            ScheduledTaskType::Notification.as_i32(),
+                            guild_id,
+                        )
+                        .await?
+                }
+                None => {
+                    self.scheduled_task_repo
+                        .delete_all_by_task_type(txn, ScheduledTaskType::Notification.as_i32())
+                        .await?
+                }
+            };
 
-        debug!(
-            target_guild_id,
-            deleted_tasks = deleted_tasks,
-            "通知タイプのscheduled_tasksとnotificationsを削除しました"
-        );
+            debug!(
+                target_guild_id,
+                deleted_tasks = deleted_tasks,
+                "通知タイプのscheduled_tasksとnotificationsを削除しました"
+            );
+        }
+
+        if regenerate_role_syncs {
+            // 未実行のロール同期タスクのみを削除（実行済み・実行中は履歴として残す）
+            let deleted_tasks = self
+                .role_sync_repo
+                .delete_pending(txn, target_guild_id)
+                .await?;
+
+            debug!(
+                target_guild_id,
+                deleted_tasks = deleted_tasks,
+                "未実行のロール同期タスクを削除しました"
+            );
+        }
 
         // イベントスケジュール（global/guild）と詳細（global/guild）を取得
         let global_event_schedules = self.schedule_repo.find_all_event_schedules(txn).await?;
@@ -503,7 +640,11 @@ where
         }
 
         // スケジュールを計算（global/guild統合）
-        let (calculated_schedules, plan_stats) = plan_notification_schedules(
+        let EventSchedulePlan {
+            notifications: calculated_schedules,
+            role_syncs: calculated_role_syncs,
+            stats: plan_stats,
+        } = plan_event_schedules(
             &calculator,
             global_event_schedules,
             global_event_schedule_details,
@@ -522,12 +663,19 @@ where
             planned = plan_stats.planned,
             skipped_channel_unresolved = plan_stats.skipped_channel_unresolved,
             skipped_datetime_calc_failed = plan_stats.skipped_datetime_calc_failed,
-            "通知スケジュールの統合計画が完了しました"
+            planned_role_syncs = plan_stats.planned_role_syncs,
+            skipped_invalid_action = plan_stats.skipped_invalid_action,
+            "イベントスケジュールの統合計画が完了しました"
         );
 
         // 計算されたスケジュールをDBに保存
-        if !calculated_schedules.is_empty() {
+        if regenerate_notifications && !calculated_schedules.is_empty() {
             self.save_calculated_schedules(txn, calculated_schedules)
+                .await?;
+        }
+
+        if regenerate_role_syncs && !calculated_role_syncs.is_empty() {
+            self.save_role_sync_schedules(txn, calculated_role_syncs)
                 .await?;
         }
 
@@ -619,6 +767,53 @@ where
             created = created_count,
             skipped = skipped_count,
             "通知とリレーションの作成が完了しました"
+        );
+        Ok(())
+    }
+
+    /// 計算されたロール同期スケジュールを保存する（task_type = 9）
+    async fn save_role_sync_schedules(
+        &self,
+        txn: &DatabaseTransaction,
+        schedules: Vec<CalculatedRoleSyncSchedule>,
+    ) -> Result<()> {
+        let now = chrono::Utc::now();
+        let mut created_count = 0;
+        let mut skipped_count = 0;
+
+        for schedule in schedules {
+            if schedule.schedule_datetime < now {
+                skipped_count += 1;
+                continue;
+            }
+
+            let scheduled_task = self
+                .scheduled_task_repo
+                .create(
+                    txn,
+                    schedule.schedule_datetime,
+                    ScheduledTaskType::RoleSync.as_i32(),
+                    Some(schedule.guild_id),
+                    schedule.channel_id,
+                )
+                .await?;
+
+            self.role_sync_repo
+                .create(
+                    txn,
+                    scheduled_task.id,
+                    schedule.mode.as_str(),
+                    Some(schedule.message_text_id),
+                )
+                .await?;
+
+            created_count += 1;
+        }
+
+        debug!(
+            created = created_count,
+            skipped = skipped_count,
+            "ロール同期タスクの作成が完了しました"
         );
         Ok(())
     }
@@ -727,6 +922,7 @@ mod tests {
             notification_channel_type,
             notification_channel_id,
             reactions: String::new(),
+            action_type: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         }
@@ -747,6 +943,7 @@ mod tests {
             message_text_id: message_text_id.to_string(),
             notification_channel_type,
             reactions: String::new(),
+            action_type: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         }
@@ -943,10 +1140,118 @@ mod tests {
     fn resolve_target_task_types_with_none_returns_all_task_types() {
         let result = resolve_target_task_types(None);
 
-        assert_eq!(result.len(), 8);
+        assert_eq!(result.len(), 9);
         assert!(result.contains(&ScheduledTaskType::Notification));
         assert!(result.contains(&ScheduledTaskType::AutoMatching));
         assert!(result.contains(&ScheduledTaskType::RecruitmentMessageDeletion));
+        assert!(result.contains(&ScheduledTaskType::RoleSync));
+    }
+
+    #[test]
+    fn guild_role_sync_detail_plans_role_sync_instead_of_notification() {
+        let calculator = ScheduleCalculator::new(365);
+        let guild_id = 1001_i64;
+        let other_guild_id = 2002_i64;
+        let schedule_id = Uuid::new_v4();
+        let mut detail = build_guild_detail(
+            guild_id,
+            Uuid::new_v4(),
+            "gw_profile",
+            "role_sync_done",
+            3,
+            None,
+        );
+        detail.action_type = Some("role_sync_apply".to_string());
+
+        let mut guild_channels_by_guild = HashMap::new();
+        guild_channels_by_guild.insert(guild_id, HashMap::from([(3, 7001)]));
+        guild_channels_by_guild.insert(other_guild_id, HashMap::from([(3, 8001)]));
+
+        let plan = plan_event_schedules(
+            &calculator,
+            vec![build_global_event_schedule(schedule_id, "gw_profile")],
+            vec![],
+            vec![],
+            vec![detail],
+            guild_channels_by_guild,
+        )
+        .unwrap();
+
+        assert!(plan.notifications.is_empty());
+        assert_eq!(plan.role_syncs.len(), 1);
+        let role_sync = &plan.role_syncs[0];
+        // 定義したguildのみに生成され、他guildには影響しない
+        assert_eq!(role_sync.guild_id, guild_id);
+        assert_eq!(role_sync.mode, RoleSyncMode::Apply);
+        assert_eq!(role_sync.message_text_id, "role_sync_done");
+        assert_eq!(role_sync.channel_id, Some(7001));
+    }
+
+    #[test]
+    fn role_sync_plans_even_when_notification_channel_is_unresolved() {
+        let calculator = ScheduleCalculator::new(365);
+        let guild_id = 1001_i64;
+        let mut detail =
+            build_guild_detail(guild_id, Uuid::new_v4(), "gw_profile", "msg", 99, None);
+        detail.action_type = Some("role_sync_preview".to_string());
+
+        let plan = plan_event_schedules(
+            &calculator,
+            vec![build_global_event_schedule(Uuid::new_v4(), "gw_profile")],
+            vec![],
+            vec![],
+            vec![detail],
+            HashMap::from([(guild_id, HashMap::new())]),
+        )
+        .unwrap();
+
+        assert_eq!(plan.role_syncs.len(), 1);
+        assert_eq!(plan.role_syncs[0].mode, RoleSyncMode::Preview);
+        assert_eq!(plan.role_syncs[0].channel_id, None);
+    }
+
+    #[test]
+    fn role_sync_defined_in_global_detail_is_never_planned() {
+        let calculator = ScheduleCalculator::new(365);
+        let guild_id = 1001_i64;
+        let mut global_detail = build_global_detail(Uuid::new_v4(), "gw_profile", "msg", 3);
+        global_detail.action_type = Some("role_sync_apply".to_string());
+
+        let plan = plan_event_schedules(
+            &calculator,
+            vec![build_global_event_schedule(Uuid::new_v4(), "gw_profile")],
+            vec![global_detail],
+            vec![],
+            vec![],
+            HashMap::from([(guild_id, HashMap::from([(3, 7001)]))]),
+        )
+        .unwrap();
+
+        assert!(plan.notifications.is_empty());
+        assert!(plan.role_syncs.is_empty());
+        assert_eq!(plan.stats.skipped_invalid_action, 1);
+    }
+
+    #[test]
+    fn unknown_action_type_is_skipped() {
+        let calculator = ScheduleCalculator::new(365);
+        let guild_id = 1001_i64;
+        let mut detail = build_guild_detail(guild_id, Uuid::new_v4(), "gw_profile", "msg", 3, None);
+        detail.action_type = Some("unknown_action".to_string());
+
+        let plan = plan_event_schedules(
+            &calculator,
+            vec![build_global_event_schedule(Uuid::new_v4(), "gw_profile")],
+            vec![],
+            vec![],
+            vec![detail],
+            HashMap::from([(guild_id, HashMap::from([(3, 7001)]))]),
+        )
+        .unwrap();
+
+        assert!(plan.notifications.is_empty());
+        assert!(plan.role_syncs.is_empty());
+        assert_eq!(plan.stats.skipped_invalid_action, 1);
     }
 
     #[test]

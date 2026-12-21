@@ -11,6 +11,7 @@ pub mod scheduled_task_dissolution_repository;
 pub mod scheduled_task_recruitment_message_deletion_repository;
 pub mod scheduled_task_recurring_recruitment_repository;
 pub mod scheduled_task_repository;
+pub mod scheduled_task_role_sync_repository;
 
 // Trait定義をre-export
 pub use battle_recruitment_dismissal_repository::BattleRecruitmentDismissalRepository;
@@ -36,3 +37,4 @@ pub use scheduled_task_recurring_recruitment_repository::{
     RecurringRecruitmentWithTask, ScheduledTaskRecurringRecruitmentRepository,
 };
 pub use scheduled_task_repository::ScheduledTaskRepository;
+pub use scheduled_task_role_sync_repository::ScheduledTaskRoleSyncRepository;

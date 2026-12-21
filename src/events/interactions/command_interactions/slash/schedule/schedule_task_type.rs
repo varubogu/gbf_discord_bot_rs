@@ -20,6 +20,8 @@ pub enum ScheduleTaskTypeChoice {
     AutoMatching,
     #[name = "募集投稿削除"]
     RecruitmentMessageDeletion,
+    #[name = "ロール同期"]
+    RoleSync,
 }
 
 impl From<ScheduleTaskTypeChoice> for ScheduledTaskType {
@@ -37,6 +39,7 @@ impl From<ScheduleTaskTypeChoice> for ScheduledTaskType {
             ScheduleTaskTypeChoice::RecruitmentMessageDeletion => {
                 ScheduledTaskType::RecruitmentMessageDeletion
             }
+            ScheduleTaskTypeChoice::RoleSync => ScheduledTaskType::RoleSync,
         }
     }
 }

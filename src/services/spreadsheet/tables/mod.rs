@@ -21,6 +21,8 @@ mod guild_event_schedule_details;
 mod guild_event_schedules;
 mod guild_message_texts;
 mod guild_quest_disables;
+mod guild_role_sync_mappings;
+mod guild_role_sync_members;
 mod message_texts;
 mod quest_aliases;
 mod quests;
@@ -39,6 +41,8 @@ pub use guild_event_schedule_details::GuildEventScheduleDetailsTable;
 pub use guild_event_schedules::GuildEventSchedulesTable;
 pub use guild_message_texts::GuildMessageTextsTable;
 pub use guild_quest_disables::GuildQuestDisablesTable;
+pub use guild_role_sync_mappings::GuildRoleSyncMappingsTable;
+pub use guild_role_sync_members::GuildRoleSyncMembersTable;
 pub use message_texts::MessageTextsTable;
 pub use quest_aliases::QuestAliasesTable;
 pub use quests::QuestsTable;
@@ -81,6 +85,8 @@ pub fn table_registrations() -> Vec<TableRegistration> {
         TableRegistration::new::<GuildEventScheduleDetailsTable>(),
         TableRegistration::new::<GuildMessageTextsTable>(),
         TableRegistration::new::<GuildQuestDisablesTable>(),
+        TableRegistration::new::<GuildRoleSyncMembersTable>(),
+        TableRegistration::new::<GuildRoleSyncMappingsTable>(),
     ]
 }
 

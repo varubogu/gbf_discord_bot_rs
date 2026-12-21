@@ -535,6 +535,7 @@ mod tests {
             message_text_id: "msg1".to_string(),
             notification_channel_type: 1,
             reactions: "".to_string(),
+            action_type: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -585,6 +586,7 @@ mod tests {
             message_text_id: "msg1".to_string(),
             notification_channel_type: 1,
             reactions: "".to_string(),
+            action_type: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -644,6 +646,7 @@ mod tests {
             message_text_id: "msg_before".to_string(),
             notification_channel_type: 1,
             reactions: "".to_string(),
+            action_type: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -693,6 +696,7 @@ mod tests {
             message_text_id: "msg_after".to_string(),
             notification_channel_type: 1,
             reactions: "".to_string(),
+            action_type: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -743,6 +747,7 @@ mod tests {
             message_text_id: "msg_range".to_string(),
             notification_channel_type: 1,
             reactions: "".to_string(),
+            action_type: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -913,6 +918,7 @@ mod tests {
             message_text_id: "msg_before".to_string(),
             notification_channel_type: 1,
             reactions: "".to_string(),
+            action_type: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };
@@ -930,6 +936,7 @@ mod tests {
             message_text_id: "msg_after".to_string(),
             notification_channel_type: 1,
             reactions: "".to_string(),
+            action_type: None,
             created_at: Utc::now(),
             updated_at: Utc::now(),
         };

@@ -3,7 +3,10 @@
 use async_trait::async_trait;
 
 use crate::errors::GatewayError;
-use crate::types::discord::{DiscordGuildId, DiscordUserId, GuildEmoji, GuildMember, GuildRole};
+use crate::types::discord::{
+    DiscordGuildId, DiscordRoleId, DiscordUserId, GuildEmoji, GuildMember, GuildMemberSummary,
+    GuildRole,
+};
 
 /// Discordギルド操作を抽象化するトレイト
 ///
@@ -48,4 +51,36 @@ pub trait DiscordGuildGateway: Send + Sync {
     ///
     /// ギルド絵文字一覧
     async fn get_emojis(&self, guild_id: DiscordGuildId) -> Result<Vec<GuildEmoji>, GatewayError>;
+
+    /// ギルドの全メンバーを取得する
+    ///
+    /// Server Members Intent が有効である必要がある。
+    async fn list_members(
+        &self,
+        guild_id: DiscordGuildId,
+    ) -> Result<Vec<GuildMemberSummary>, GatewayError>;
+
+    /// bot自身のギルドメンバー情報を取得する
+    async fn get_current_member(
+        &self,
+        guild_id: DiscordGuildId,
+    ) -> Result<GuildMember, GatewayError>;
+
+    /// メンバーにロールを付与する
+    async fn add_member_role(
+        &self,
+        guild_id: DiscordGuildId,
+        user_id: DiscordUserId,
+        role_id: DiscordRoleId,
+        audit_log_reason: Option<String>,
+    ) -> Result<(), GatewayError>;
+
+    /// メンバーからロールを剥奪する
+    async fn remove_member_role(
+        &self,
+        guild_id: DiscordGuildId,
+        user_id: DiscordUserId,
+        role_id: DiscordRoleId,
+        audit_log_reason: Option<String>,
+    ) -> Result<(), GatewayError>;
 }

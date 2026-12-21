@@ -13,4 +13,5 @@ pub mod scheduled_task_dismissals;
 pub mod scheduled_task_dissolutions;
 pub mod scheduled_task_recruitment_message_deletions;
 pub mod scheduled_task_recurring_recruitments;
+pub mod scheduled_task_role_syncs;
 pub mod scheduled_tasks;

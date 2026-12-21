@@ -13,8 +13,8 @@ use crate::gateway::{
 };
 use crate::types::discord::{
     ChannelCreateParams, ChannelData, ChannelEditParams, DiscordChannelId, DiscordGuildId,
-    DiscordInteractionId, DiscordMessageId, DiscordUserId, GuildEmoji, GuildMember, GuildRole,
-    InteractionResponse, MessageContent, MessageData, ReactionEmoji,
+    DiscordInteractionId, DiscordMessageId, DiscordRoleId, DiscordUserId, GuildEmoji, GuildMember,
+    GuildMemberSummary, GuildRole, InteractionResponse, MessageContent, MessageData, ReactionEmoji,
 };
 
 mock! {
@@ -166,6 +166,32 @@ mock! {
             &self,
             guild_id: DiscordGuildId,
         ) -> Result<Vec<GuildEmoji>, GatewayError>;
+
+        async fn list_members(
+            &self,
+            guild_id: DiscordGuildId,
+        ) -> Result<Vec<GuildMemberSummary>, GatewayError>;
+
+        async fn get_current_member(
+            &self,
+            guild_id: DiscordGuildId,
+        ) -> Result<GuildMember, GatewayError>;
+
+        async fn add_member_role(
+            &self,
+            guild_id: DiscordGuildId,
+            user_id: DiscordUserId,
+            role_id: DiscordRoleId,
+            audit_log_reason: Option<String>,
+        ) -> Result<(), GatewayError>;
+
+        async fn remove_member_role(
+            &self,
+            guild_id: DiscordGuildId,
+            user_id: DiscordUserId,
+            role_id: DiscordRoleId,
+            audit_log_reason: Option<String>,
+        ) -> Result<(), GatewayError>;
     }
 }
 

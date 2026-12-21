@@ -22,6 +22,9 @@ pub enum TaskExecutionStatus {
     SucceededWithWarning,
     #[sea_orm(string_value = "failed")]
     Failed,
+    /// バックグラウンドで実行中（ロール同期など長時間処理のみ使用）
+    #[sea_orm(string_value = "running")]
+    Running,
 }
 
 impl TaskExecutionStatus {
@@ -74,6 +77,7 @@ pub enum ScheduledTaskType {
     AutoRecruitmentRotation = 6,    // 自動募集日付ローテーション
     AutoMatching = 7,               // 自動マッチング
     RecruitmentMessageDeletion = 8, // 募集投稿削除
+    RoleSync = 9,                   // ロール同期
 }
 
 impl ScheduledTaskType {
@@ -92,6 +96,7 @@ impl ScheduledTaskType {
             6 => Some(Self::AutoRecruitmentRotation),
             7 => Some(Self::AutoMatching),
             8 => Some(Self::RecruitmentMessageDeletion),
+            9 => Some(Self::RoleSync),
             _ => None,
         }
     }
@@ -107,6 +112,7 @@ impl ScheduledTaskType {
             Self::AutoRecruitmentRotation => "自動募集日付ローテーション",
             Self::AutoMatching => "自動マッチング",
             Self::RecruitmentMessageDeletion => "募集投稿削除",
+            Self::RoleSync => "ロール同期",
         }
     }
 }
@@ -121,5 +127,6 @@ mod tests {
         assert!(!TaskExecutionStatus::Succeeded.is_pending());
         assert!(!TaskExecutionStatus::SucceededWithWarning.is_pending());
         assert!(!TaskExecutionStatus::Failed.is_pending());
+        assert!(!TaskExecutionStatus::Running.is_pending());
     }
 }

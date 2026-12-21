@@ -14,7 +14,7 @@ use crate::infrastructure::database::repositories::{
     guild::{
         SeaOrmGuildChannelRepository, SeaOrmGuildEnvironmentRepository,
         SeaOrmGuildMessageTextRepository, SeaOrmGuildQuestDisableRepository, SeaOrmGuildRepository,
-        SeaOrmGuildSettingsRepository,
+        SeaOrmGuildRoleSyncRepository, SeaOrmGuildSettingsRepository,
     },
     master_data::{
         SeaOrmBattleStyleRepository, SeaOrmChannelTypeRepository, SeaOrmEnvironmentRepository,
@@ -34,6 +34,7 @@ use crate::infrastructure::database::repositories::{
         SeaOrmScheduledTaskDismissalRepository, SeaOrmScheduledTaskDissolutionRepository,
         SeaOrmScheduledTaskRecruitmentMessageDeletionRepository,
         SeaOrmScheduledTaskRecurringRecruitmentRepository, SeaOrmScheduledTaskRepository,
+        SeaOrmScheduledTaskRoleSyncRepository,
     },
 };
 
@@ -53,6 +54,7 @@ pub struct Repositories {
     pub guild_environment: SeaOrmGuildEnvironmentRepository,
     pub guild_message_text: SeaOrmGuildMessageTextRepository,
     pub guild_quest_disable: SeaOrmGuildQuestDisableRepository,
+    pub guild_role_sync: SeaOrmGuildRoleSyncRepository,
     pub quest: SeaOrmQuestRepository,
     pub battle_style: SeaOrmBattleStyleRepository,
     pub channel_type: SeaOrmChannelTypeRepository,
@@ -72,6 +74,7 @@ pub struct Repositories {
     pub scheduled_task_recurring: SeaOrmScheduledTaskRecurringRecruitmentRepository,
     pub scheduled_task_recruitment_message_deletion:
         SeaOrmScheduledTaskRecruitmentMessageDeletionRepository,
+    pub scheduled_task_role_sync: SeaOrmScheduledTaskRoleSyncRepository,
     pub schedule: SeaOrmScheduleRepository,
     pub battle_recruitment_schedule: SeaOrmBattleRecruitmentScheduleRepository,
     pub battle_recruitment_dismissal: SeaOrmBattleRecruitmentDismissalRepository,
@@ -105,6 +108,7 @@ impl Repositories {
             guild_environment: SeaOrmGuildEnvironmentRepository::new(),
             guild_message_text: SeaOrmGuildMessageTextRepository::new(),
             guild_quest_disable: SeaOrmGuildQuestDisableRepository::new(),
+            guild_role_sync: SeaOrmGuildRoleSyncRepository::new(),
             quest: SeaOrmQuestRepository::new(),
             battle_style: SeaOrmBattleStyleRepository::new(),
             channel_type: SeaOrmChannelTypeRepository::new(),
@@ -126,6 +130,7 @@ impl Repositories {
             scheduled_task_recurring: SeaOrmScheduledTaskRecurringRecruitmentRepository::new(),
             scheduled_task_recruitment_message_deletion:
                 SeaOrmScheduledTaskRecruitmentMessageDeletionRepository::new(),
+            scheduled_task_role_sync: SeaOrmScheduledTaskRoleSyncRepository::new(),
             schedule: SeaOrmScheduleRepository::new(),
             battle_recruitment_schedule: SeaOrmBattleRecruitmentScheduleRepository::new(),
             battle_recruitment_dismissal: SeaOrmBattleRecruitmentDismissalRepository::new(),

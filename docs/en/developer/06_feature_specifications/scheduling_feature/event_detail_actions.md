@@ -56,7 +56,7 @@ Existing columns are interpreted as follows depending on the action type.
 | `start_day_relative` / `time` | Execution time | Execution time | Execution time |
 | `message_text_id` | Post body | Unused (report text is defined by the bot) | Notification text sent to members after sync completes |
 | `notification_channel_type` / `notification_channel_id` | Post destination | Unused (reports always go to the admin notification channel) | Destination of the completion notification |
-| `reactions` | Reactions added to the post | Unused | Reactions added to the completion notification |
+| `reactions` | Reactions added to the post | Unused | Unused |
 
 - The destination of admin reports is fixed to the admin notification channel (`channel_type = 5`) regardless of detail settings. Making it unchangeable from the sheet prevents diff reports from accidentally being posted to member-facing channels
 
@@ -71,7 +71,8 @@ Existing columns are interpreted as follows depending on the action type.
 - Regeneration targets tasks of all actions generated from event details (not only notifications)
 - Initialization during regeneration is limited to "not-yet-executed (`pending`) tasks generated from event details"; tasks created by manual execution and executed tasks are not deleted
 - Automatic regeneration after `/gspread_load` targets event-detail-derived tasks (`task_type = 1` and `task_type = 9`) of the executing guild
-- Automatic regeneration after `/gspread_global_load` targets actions that can be generated from global details (currently notifications only)
+- Automatic regeneration after `/gspread_global_load` also targets both `task_type = 1` and `task_type = 9`, because guild role sync details join the global event schedules (`event_schedules`) by `profile` and must follow schedule changes
+- Role sync tasks are generated even when the completion notification destination cannot be resolved; the report at execution time states that no notification was sent
 
 ## Constraints
 

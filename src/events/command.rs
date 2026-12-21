@@ -36,6 +36,9 @@ pub fn global_commands() -> Vec<poise::Command<PoiseData, AppError>> {
         slash::gspread::gspread_load::gspread_load(),
         slash::gspread::gspread_push::gspread_push(),
         slash::gspread::gspread_register::gspread_register(),
+        // ロール同期コマンド
+        slash::role_sync::role_sync_preview(),
+        slash::role_sync::role_sync_apply(),
         slash::schedule::schedule_generate::schedule_generate(),
         slash::schedule::schedule_list::schedule_list(),
         slash::schedule::schedule_history::schedule_history(),

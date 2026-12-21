@@ -288,8 +288,8 @@ help.navigator.page.admin_management.title:
   en: "Admin Management (`gbf_bot_control`)"
   ja: "管理者向け設定 (`gbf_bot_control`)"
 help.navigator.page.admin_management.description:
-  en: "Main commands:\n`/channel_register`\n`/channel_unregister`\n`/guild_settings_set`\n`/quest_enable`\n`/quest_disable`\n`/recruit_role_add`\n`/recruit_role_remove`\n`/recruit_role_show`\n`/auto_recruit_category_register`\n`/auto_recruit_category_unregister`\n`/auto_recruit_days_change`\n`/gspread_register`\n`/gspread_load`\n`/gspread_push`\n`/init_message`\n`/schedule_generate`\n`/schedule_list`\n`/schedule_history`\n`/schedule_stats`"
-  ja: "主なコマンド:\n日本語名: `/チャンネル登録` / 英語名: `/channel_register`\n日本語名: `/チャンネル登録解除` / 英語名: `/channel_unregister`\n日本語名: `/サーバー設定` / 英語名: `/guild_settings_set`\n日本語名: `/クエスト有効化` / 英語名: `/quest_enable`\n日本語名: `/クエスト無効化` / 英語名: `/quest_disable`\n日本語名: `/募集ロール追加` / 英語名: `/recruit_role_add`\n日本語名: `/募集ロール削除` / 英語名: `/recruit_role_remove`\n日本語名: `/募集ロール確認` / 英語名: `/recruit_role_show`\n日本語名: `/自動募集カテゴリ登録` / 英語名: `/auto_recruit_category_register`\n日本語名: `/自動募集カテゴリ解除` / 英語名: `/auto_recruit_category_unregister`\n日本語名: `/自動募集日数変更` / 英語名: `/auto_recruit_days_change`\n日本語名: `/スプレッドシート登録` / 英語名: `/gspread_register`\n日本語名: `/スプレッドシート読み込み` / 英語名: `/gspread_load`\n日本語名: `/スプレッドシート書き込み` / 英語名: `/gspread_push`\n日本語名: `/初期設定メッセージ` / 英語名: `/init_message`\n日本語名: `/スケジュール生成` / 英語名: `/schedule_generate`\n日本語名: `/スケジュール一覧` / 英語名: `/schedule_list`\n日本語名: `/スケジュール履歴` / 英語名: `/schedule_history`\n日本語名: `/スケジュール統計` / 英語名: `/schedule_stats`"
+  en: "Main commands:\n`/channel_register`\n`/channel_unregister`\n`/guild_settings_set`\n`/quest_enable`\n`/quest_disable`\n`/recruit_role_add`\n`/recruit_role_remove`\n`/recruit_role_show`\n`/auto_recruit_category_register`\n`/auto_recruit_category_unregister`\n`/auto_recruit_days_change`\n`/gspread_register`\n`/gspread_load`\n`/gspread_push`\n`/role_sync_preview`\n`/role_sync_apply`\n`/init_message`\n`/schedule_generate`\n`/schedule_list`\n`/schedule_history`\n`/schedule_stats`"
+  ja: "主なコマンド:\n日本語名: `/チャンネル登録` / 英語名: `/channel_register`\n日本語名: `/チャンネル登録解除` / 英語名: `/channel_unregister`\n日本語名: `/サーバー設定` / 英語名: `/guild_settings_set`\n日本語名: `/クエスト有効化` / 英語名: `/quest_enable`\n日本語名: `/クエスト無効化` / 英語名: `/quest_disable`\n日本語名: `/募集ロール追加` / 英語名: `/recruit_role_add`\n日本語名: `/募集ロール削除` / 英語名: `/recruit_role_remove`\n日本語名: `/募集ロール確認` / 英語名: `/recruit_role_show`\n日本語名: `/自動募集カテゴリ登録` / 英語名: `/auto_recruit_category_register`\n日本語名: `/自動募集カテゴリ解除` / 英語名: `/auto_recruit_category_unregister`\n日本語名: `/自動募集日数変更` / 英語名: `/auto_recruit_days_change`\n日本語名: `/スプレッドシート登録` / 英語名: `/gspread_register`\n日本語名: `/スプレッドシート読み込み` / 英語名: `/gspread_load`\n日本語名: `/スプレッドシート書き込み` / 英語名: `/gspread_push`\n日本語名: `/ロール同期プレビュー` / 英語名: `/role_sync_preview`\n日本語名: `/ロール同期実行` / 英語名: `/role_sync_apply`\n日本語名: `/初期設定メッセージ` / 英語名: `/init_message`\n日本語名: `/スケジュール生成` / 英語名: `/schedule_generate`\n日本語名: `/スケジュール一覧` / 英語名: `/schedule_list`\n日本語名: `/スケジュール履歴` / 英語名: `/schedule_history`\n日本語名: `/スケジュール統計` / 英語名: `/schedule_stats`"
 help.navigator.page.admin_server.title:
   en: "Bot Admin Server Only"
   ja: "管理サーバー専用"
@@ -950,3 +950,99 @@ timezone.set_success:
 timezone.show_current:
   en: "Current timezone: {{timezone}}"
   ja: "現在のタイムゾーン: {{timezone}}"
+role_sync.report.preview_header:
+  en: "🔍 **Role sync preview**\nTo grant: {{add_count}} / To revoke: {{remove_count}} / Members affected: {{member_count}}"
+  ja: "🔍 **ロール同期プレビュー**\n付与予定: {{add_count}}件 / 剥奪予定: {{remove_count}}件 / 変更対象: {{member_count}}人"
+role_sync.report.apply_header:
+  en: "✅ **Role sync completed**\nGranted: {{add_count}} / Revoked: {{remove_count}} / Members affected: {{member_count}} / Failed: {{failed_count}}"
+  ja: "✅ **ロール同期を実行しました**\n付与: {{add_count}}件 / 剥奪: {{remove_count}}件 / 変更対象: {{member_count}}人 / 失敗: {{failed_count}}件"
+role_sync.report.no_changes:
+  en: "No changes."
+  ja: "変更はありません。"
+role_sync.report.change_line:
+  en: "- {{member}}: {{changes}}"
+  ja: "・{{member}}：{{changes}}"
+role_sync.report.added_roles:
+  en: "➕ Grant: {{roles}}"
+  ja: "➕ 付与: {{roles}}"
+role_sync.report.removed_roles:
+  en: "➖ Revoke: {{roles}}"
+  ja: "➖ 剥奪: {{roles}}"
+role_sync.report.truncated:
+  en: "...and {{count}} more"
+  ja: "…ほか{{count}}件"
+role_sync.report.warnings_header:
+  en: "⚠️ **Warnings**"
+  ja: "⚠️ **警告**"
+role_sync.report.failures_header:
+  en: "❌ **Members that could not be updated**"
+  ja: "❌ **反映に失敗したメンバー**"
+role_sync.report.failure_line:
+  en: "- {{member}}: {{error}}"
+  ja: "・{{member}}：{{error}}"
+role_sync.report.removal_limit_warning:
+  en: "⚠️ The number of revocations ({{count}}) exceeds the limit ({{limit}}). Automatic apply will be aborted with this content. Review it and run `/role_sync_apply` manually."
+  ja: "⚠️ 剥奪件数（{{count}}件）が上限（{{limit}}件）を超えています。この内容のままでは自動反映は中止されます。内容を確認のうえ `/role_sync_apply` で手動実行してください。"
+role_sync.report.aborted:
+  en: "❌ **Role sync aborted**\nReason: {{reason}}"
+  ja: "❌ **ロール同期を中止しました**\n理由: {{reason}}"
+role_sync.report.notification_channel_unresolved:
+  en: "⚠️ The completion notification was not sent because its destination channel could not be resolved."
+  ja: "⚠️ 完了通知の投稿先チャンネルを解決できなかったため、団員への通知は送信していません。"
+role_sync.warning.empty_user_ids:
+  en: "{{row}}: skipped because the Discord user ID is empty"
+  ja: "{{row}}: DiscordユーザーIDが空のためスキップしました"
+role_sync.warning.invalid_user_id:
+  en: "{{row}}: Discord user ID \"{{value}}\" is invalid"
+  ja: "{{row}}: DiscordユーザーID「{{value}}」の形式が不正です"
+role_sync.warning.user_not_in_guild:
+  en: "{{row}}: user ID {{user_id}} is not a member of this server"
+  ja: "{{row}}: ユーザーID {{user_id}} はサーバーに参加していません"
+role_sync.abort.empty_mappings:
+  en: "The role settings are empty"
+  ja: "ロール設定が0件です"
+role_sync.abort.empty_members:
+  en: "The crew member list is empty"
+  ja: "団員表が0件です"
+role_sync.abort.crew_without_members:
+  en: "No member of crew \"{{crew}}\" in the role settings is on the member list"
+  ja: "ロール設定にある所属団「{{crew}}」の団員が団員表に1人もいません"
+role_sync.abort.role_not_found:
+  en: "Role ID {{role_id}} does not exist in this server"
+  ja: "ロールID {{role_id}} がサーバーに存在しません"
+role_sync.abort.role_everyone:
+  en: "The @everyone role cannot be synced"
+  ja: "@everyone ロールは同期対象にできません"
+role_sync.abort.role_integration:
+  en: "Role \"{{role}}\" is managed by an integration and cannot be changed"
+  ja: "ロール「{{role}}」は連携サービスが管理しているため操作できません"
+role_sync.abort.role_above_bot:
+  en: "Role \"{{role}}\" is at or above the bot's role and cannot be changed"
+  ja: "ロール「{{role}}」がBotのロール以上の位置にあるため操作できません"
+role_sync.abort.removal_limit_exceeded:
+  en: "The number of revocations ({{count}}) exceeds the limit ({{limit}}). Review the changes and run `/role_sync_apply` manually"
+  ja: "剥奪件数（{{count}}件）が上限（{{limit}}件）を超えています。内容を確認のうえ `/role_sync_apply` で手動実行してください"
+role_sync.abort.spreadsheet_not_registered:
+  en: "No guild spreadsheet is registered"
+  ja: "ギルド用スプレッドシートが登録されていません"
+role_sync.abort.sheet_import_failed:
+  en: "Failed to load the spreadsheet: {{error}}"
+  ja: "スプレッドシートの読み込みに失敗しました: {{error}}"
+role_sync.abort.sheet_missing:
+  en: "The spreadsheet has no definition for the crew member list or role settings (register guild_role_sync_members / guild_role_sync_mappings in the table_names sheet)"
+  ja: "スプレッドシートに団員表またはロール設定の定義がありません（table_names シートに guild_role_sync_members / guild_role_sync_mappings を登録してください）"
+role_sync.abort.discord_fetch_failed:
+  en: "Failed to fetch information from Discord: {{error}}"
+  ja: "Discordからの情報取得に失敗しました: {{error}}"
+role_sync.abort.already_running:
+  en: "Another role sync is already running in this server"
+  ja: "このサーバーでは別のロール同期が実行中です"
+role_sync.abort.internal_error:
+  en: "An internal error occurred: {{error}}"
+  ja: "内部エラーが発生しました: {{error}}"
+role_sync.audit_log_reason:
+  en: "GBF Bot role sync"
+  ja: "GBF Bot ロール同期"
+role_sync.command.running:
+  en: "🔄 Running role sync..."
+  ja: "🔄 ロール同期を実行しています..."

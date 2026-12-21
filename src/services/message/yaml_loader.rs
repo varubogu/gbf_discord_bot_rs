@@ -1488,6 +1488,120 @@ pub fn get_yaml_message(message_id: &str, locale: &str) -> Option<String> {
             Some(t!(keys::HELP_NAVIGATOR_FOOTER, locale = locale).to_string())
         }
 
+        // Role sync messages
+        keys::ROLE_SYNC_REPORT_PREVIEW_HEADER => {
+            Some(t!(keys::ROLE_SYNC_REPORT_PREVIEW_HEADER, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_APPLY_HEADER => {
+            Some(t!(keys::ROLE_SYNC_REPORT_APPLY_HEADER, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_NO_CHANGES => {
+            Some(t!(keys::ROLE_SYNC_REPORT_NO_CHANGES, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_CHANGE_LINE => {
+            Some(t!(keys::ROLE_SYNC_REPORT_CHANGE_LINE, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_ADDED_ROLES => {
+            Some(t!(keys::ROLE_SYNC_REPORT_ADDED_ROLES, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_REMOVED_ROLES => {
+            Some(t!(keys::ROLE_SYNC_REPORT_REMOVED_ROLES, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_TRUNCATED => {
+            Some(t!(keys::ROLE_SYNC_REPORT_TRUNCATED, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_WARNINGS_HEADER => {
+            Some(t!(keys::ROLE_SYNC_REPORT_WARNINGS_HEADER, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_FAILURES_HEADER => {
+            Some(t!(keys::ROLE_SYNC_REPORT_FAILURES_HEADER, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_FAILURE_LINE => {
+            Some(t!(keys::ROLE_SYNC_REPORT_FAILURE_LINE, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_REMOVAL_LIMIT_WARNING => Some(
+            t!(
+                keys::ROLE_SYNC_REPORT_REMOVAL_LIMIT_WARNING,
+                locale = locale
+            )
+            .to_string(),
+        ),
+        keys::ROLE_SYNC_REPORT_ABORTED => {
+            Some(t!(keys::ROLE_SYNC_REPORT_ABORTED, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_REPORT_NOTIFICATION_CHANNEL_UNRESOLVED => Some(
+            t!(
+                keys::ROLE_SYNC_REPORT_NOTIFICATION_CHANNEL_UNRESOLVED,
+                locale = locale
+            )
+            .to_string(),
+        ),
+        keys::ROLE_SYNC_WARNING_EMPTY_USER_IDS => {
+            Some(t!(keys::ROLE_SYNC_WARNING_EMPTY_USER_IDS, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_WARNING_INVALID_USER_ID => {
+            Some(t!(keys::ROLE_SYNC_WARNING_INVALID_USER_ID, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_WARNING_USER_NOT_IN_GUILD => {
+            Some(t!(keys::ROLE_SYNC_WARNING_USER_NOT_IN_GUILD, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_EMPTY_MAPPINGS => {
+            Some(t!(keys::ROLE_SYNC_ABORT_EMPTY_MAPPINGS, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_EMPTY_MEMBERS => {
+            Some(t!(keys::ROLE_SYNC_ABORT_EMPTY_MEMBERS, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_CREW_WITHOUT_MEMBERS => {
+            Some(t!(keys::ROLE_SYNC_ABORT_CREW_WITHOUT_MEMBERS, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_ROLE_NOT_FOUND => {
+            Some(t!(keys::ROLE_SYNC_ABORT_ROLE_NOT_FOUND, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_ROLE_EVERYONE => {
+            Some(t!(keys::ROLE_SYNC_ABORT_ROLE_EVERYONE, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_ROLE_INTEGRATION => {
+            Some(t!(keys::ROLE_SYNC_ABORT_ROLE_INTEGRATION, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_ROLE_ABOVE_BOT => {
+            Some(t!(keys::ROLE_SYNC_ABORT_ROLE_ABOVE_BOT, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_REMOVAL_LIMIT_EXCEEDED => Some(
+            t!(
+                keys::ROLE_SYNC_ABORT_REMOVAL_LIMIT_EXCEEDED,
+                locale = locale
+            )
+            .to_string(),
+        ),
+        keys::ROLE_SYNC_ABORT_SPREADSHEET_NOT_REGISTERED => Some(
+            t!(
+                keys::ROLE_SYNC_ABORT_SPREADSHEET_NOT_REGISTERED,
+                locale = locale
+            )
+            .to_string(),
+        ),
+        keys::ROLE_SYNC_ABORT_SHEET_IMPORT_FAILED => {
+            Some(t!(keys::ROLE_SYNC_ABORT_SHEET_IMPORT_FAILED, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_SHEET_MISSING => {
+            Some(t!(keys::ROLE_SYNC_ABORT_SHEET_MISSING, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_DISCORD_FETCH_FAILED => {
+            Some(t!(keys::ROLE_SYNC_ABORT_DISCORD_FETCH_FAILED, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_ALREADY_RUNNING => {
+            Some(t!(keys::ROLE_SYNC_ABORT_ALREADY_RUNNING, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_ABORT_INTERNAL_ERROR => {
+            Some(t!(keys::ROLE_SYNC_ABORT_INTERNAL_ERROR, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_AUDIT_LOG_REASON => {
+            Some(t!(keys::ROLE_SYNC_AUDIT_LOG_REASON, locale = locale).to_string())
+        }
+        keys::ROLE_SYNC_COMMAND_RUNNING => {
+            Some(t!(keys::ROLE_SYNC_COMMAND_RUNNING, locale = locale).to_string())
+        }
+
         // 未知のメッセージID
         _ => None,
     }

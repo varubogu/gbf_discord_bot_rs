@@ -45,6 +45,7 @@ impl SchedulerFacade {
                 repos.scheduled_task,
                 repos.battle_recruitment_schedule,
                 repos.last_process_time,
+                repos.scheduled_task_role_sync,
             );
             service
                 .generate_and_persist_schedules_for_guild(
@@ -98,6 +99,7 @@ impl SchedulerFacade {
                 repos.scheduled_task,
                 repos.battle_recruitment_schedule,
                 repos.last_process_time,
+                repos.scheduled_task_role_sync,
             );
             service
                 .generate_and_persist_schedules_for_global(&txn, &self.app_state, task_type)

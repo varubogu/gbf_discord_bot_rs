@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use tracing::{error, info};
 
 use crate::errors::FacadeError;
+use crate::infrastructure::database::repositories::SeaOrmScheduleRepository;
 use crate::infrastructure::database::repositories::{
     SeaOrmQuestRepository,
     auto_recruitment::{
@@ -10,6 +11,7 @@ use crate::infrastructure::database::repositories::{
     },
 };
 use crate::services::auto_recruitment::match_rule_validation_service::AutoRecruitmentMatchRuleValidationService;
+use crate::services::schedule::EventDetailActionValidationService;
 use crate::services::spreadsheet::{
     DataConverterService, GeneratedUuidInfo, RegisteredTableSchema, SpreadsheetPersistenceService,
     SpreadsheetReaderService, SpreadsheetReaderServiceTrait, TableDefinition,
@@ -184,6 +186,25 @@ pub(super) async fn validate_imported_match_rule_data(
         .map_err(|source| FacadeError::BusinessRule { source })?;
 
     Ok(())
+}
+
+/// イベント詳細アクション（action_type）の取り込み後検証
+///
+/// globalではguild専用アクション（ロール同期）の定義を拒否し、
+/// guildでは未知のアクションを拒否する。
+pub(super) async fn validate_imported_event_detail_actions(
+    txn: &sea_orm::DatabaseTransaction,
+    guild_id: Option<i64>,
+) -> Result<(), FacadeError> {
+    let validation_service =
+        EventDetailActionValidationService::new(SeaOrmScheduleRepository::new());
+
+    let result = match guild_id {
+        Some(guild_id) => validation_service.validate_guild(txn, guild_id).await,
+        None => validation_service.validate_global(txn).await,
+    };
+
+    result.map_err(|source| FacadeError::BusinessRule { source })
 }
 
 /// テーブル定義マップから該当エントリを取り出す（本名・別名対応）

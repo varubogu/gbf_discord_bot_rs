@@ -41,6 +41,10 @@ A single-crew guild can leave `crew_key` empty and works with the same mechanism
 
 Both are registered in the `table_names` sheet with `table_io = in`. The sheets do not have a `guild_id` column; it is fixed to the executing guild at import time (same as existing guild tables).
 
+- Row IDs are assigned by the DB and are not kept in the sheet, so no ID write-back happens on formula-generated rows
+- Discord IDs are long and get rounded when treated as numbers, so ID columns must be entered as plain text. A rounded role ID aborts the sync as "not found in the server"; a rounded user ID is reported as a warning ("invalid format" or "not in the server")
+- Neither table is imported from the global spreadsheet
+
 ### Crew member list (`guild_role_sync_members`)
 
 | Column | Required | Description |
@@ -116,9 +120,11 @@ The following do not abort; the affected parts are skipped and reported as warni
 | preview | none | Admin notification channel | none |
 | apply | yes | Admin notification channel | On success, post the event detail's `message_text_id` to the specified channel |
 
+The table above applies to scheduled execution. Results of manual execution (commands) are returned to the invoker as the command response; they are not posted to the admin notification channel and members are not notified.
+
 - In both modes, only the "crew member list" and "role settings" are read from the guild spreadsheet at execution time and saved to PostgreSQL before computing the diff (no full import as in `/gspread_load`)
 - apply recomputes the diff at execution time. The diff from preview is neither stored nor reused
-- If the admin notification channel (`channel_type = 5`) is not configured, neither preview nor apply runs and the task is recorded as failed. This is stricter than the general admin notification policy (warn log only and continue) so that results of unattended role changes can always be reviewed by a person
+- In scheduled execution, if the admin notification channel (`channel_type = 5`) is not configured, neither preview nor apply runs and the task is recorded as failed. This is stricter than the general admin notification policy (warn log only and continue) so that results of unattended role changes can always be reviewed by a person
 - When aborted by validation, members are not notified and the abort reason is reported to the admin notification channel
 
 ### Example operation (Unite and Fight)
@@ -131,9 +137,14 @@ The following do not abort; the affected parts are skipped and reported as warni
 
 ## Manual execution
 
-- Users with the `gbf_bot_control` role can run preview / apply via commands
-- Performs the same processing and validation as automatic execution
+- Users with the `gbf_bot_control` role can run `/role_sync_preview` and `/role_sync_apply`
+- Performs the same import and validation as automatic execution, except that the revocation limit is not enforced (preview shows a warning when the limit would be exceeded)
 - Serves as the means to review and execute when automatic execution was aborted because the revocation limit was exceeded
+
+## Execution model (scheduled)
+
+- To avoid holding the dispatch cycle's transaction for a long time, the task is committed as `running` in a separate transaction and then executed in the background
+- On completion it is updated to `succeeded` / `succeeded_with_warning` / `failed` depending on the result (an abort is `failed`)
 
 ## Applying changes
 
@@ -151,7 +162,7 @@ The following do not abort; the affected parts are skipped and reported as warni
 | `scheduled_task_role_syncs` | `worker` | Task details for `task_type = 9: RoleSync` (target guild, mode, originating event detail) |
 
 - Import replaces all rows per guild, within a single transaction
-- The revocation limit is stored as a guild setting in `guild_environments`; a default is used when unset
+- The revocation limit is configured with the `guild_environments` key `ROLE_SYNC_MAX_REMOVALS`; when unset or invalid, the default of 10 is used
 
 ## Prerequisites
 

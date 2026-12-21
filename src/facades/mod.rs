@@ -4,6 +4,7 @@ pub(crate) mod environment;
 pub mod guild;
 pub mod guild_settings;
 pub mod recruitment;
+pub mod role_sync;
 pub mod schedule;
 pub(crate) mod scheduler;
 pub(crate) mod settings;

@@ -20,6 +20,7 @@ mod m20260326_000000_add_auto_recruitment_match_rules;
 mod m20260327_000000_extend_auto_recruitment_match_rules_scope_and_presets;
 mod m20260419_000000_grant_cleanup_role_privileges;
 mod m20260420_000000_add_recruitment_message_deletion_tasks;
+mod m20261221_000000_add_role_sync;
 
 pub struct Migrator;
 
@@ -49,6 +50,7 @@ impl MigratorTrait for Migrator {
             ),
             Box::new(m20260419_000000_grant_cleanup_role_privileges::Migration),
             Box::new(m20260420_000000_add_recruitment_message_deletion_tasks::Migration),
+            Box::new(m20261221_000000_add_role_sync::Migration),
         ]
     }
 }

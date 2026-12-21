@@ -4,6 +4,7 @@ pub mod cleanup_task_executor;
 pub mod dismissal_management_service;
 pub mod dismissal_task_executor;
 pub mod dissolution_task_executor;
+pub mod event_detail_action;
 pub mod notification_history_service;
 pub mod notification_management_service;
 pub mod notification_service;
@@ -27,6 +28,9 @@ pub use cleanup_task_executor::{CleanupExecutionResult, CleanupTaskExecutor};
 pub use dismissal_management_service::DismissalManagementService;
 pub use dismissal_task_executor::{DismissalExecutionResult, DismissalTaskExecutor};
 pub use dissolution_task_executor::{DissolutionExecutionResult, DissolutionTaskExecutor};
+pub use event_detail_action::{
+    EventDetailAction, EventDetailActionValidationService, RoleSyncMode,
+};
 pub use notification_history_service::{NotificationHistoryService, NotificationStats};
 pub use notification_management_service::NotificationManagementService;
 pub use notification_service::NotificationService;
