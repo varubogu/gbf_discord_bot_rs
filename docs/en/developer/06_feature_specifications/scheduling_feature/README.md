@@ -24,10 +24,14 @@ For common specifications (execution cycle, execution statuses, and overall arch
   - [task_type_7_auto_matching.md](task_type_7_auto_matching.md)
 - `8: RecruitmentMessageDeletion`
   - [task_type_8_recruitment_message_deletion.md](task_type_8_recruitment_message_deletion.md)
+- `9: RoleSync`
+  - [event_detail_actions.md](event_detail_actions.md)
+  - [../role_sync.md](../role_sync.md)
 
 ## Notes
 
 - `task_type=1` is used by both event notifications and recruitment notifications.
+- Event details generate `task_type=1` or `task_type=9` depending on `action_type` ([event_detail_actions.md](event_detail_actions.md)).
 - `task_type=3` is executed from the scheduler path via `SchedulerTaskDispatchFacade` and shares cleanup logic with `src/bin/cleanup.rs`.
 
 ## Implementation boundaries
