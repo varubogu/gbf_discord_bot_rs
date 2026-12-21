@@ -18,6 +18,7 @@ This section summarizes each major feature's purpose, requirements, data model, 
 - [Time zone settings](time_zone_settings.md)
 - [Startup validation](startup_validation.md)
 - [Admin notification](admin_notification.md)
+- [Role sync](role_sync.md)
 
 ## Feature permissions by role
 
@@ -42,6 +43,7 @@ This section summarizes each major feature's purpose, requirements, data model, 
 | Schedule notification feature | o | o | o |
 | Schedule editing feature | x | o | o |
 | Time zone settings | x | o | o |
+| Role sync (settings and manual execution) | x | o | o |
 
 ## Notes
 
