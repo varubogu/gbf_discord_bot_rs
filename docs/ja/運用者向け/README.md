@@ -21,3 +21,30 @@ Discordサーバー側の設定（ロール、チャンネル、スプレッド�
 
 - [監視とログ](07_監視とログ.md)
 - [メンテナンス（DB更新/クリーンアップ）](06_メンテナンス（マイグレーションとクリーンアップ）.md)
+
+## PostgreSQL 18 から 19 への更新
+
+`Dockerfile.db` のベースイメージは PostgreSQL 19 です。データが無い新しいボリュームなら、そのまま起動できます。
+
+既に PostgreSQL 18 の名前付きボリューム `pgdata` がある環境では、データが `/var/lib/postgresql/18/docker` に残ります。このボリュームを 19 のコンテナへそのままマウントすると、メジャーバージョンが合わず起動に失敗し、終了コード 1 で止まります。イメージを 19 に替える前に、次のどちらかでデータを移してください。
+
+### ダンプして復元する
+
+1. PostgreSQL 18 が動いている間に `pg_dump`（全体なら `pg_dumpall`）で退避する。
+2. コンテナを止め、名前付きボリューム `pgdata` を削除する（Compose ではプロジェクト名付きの `pgdata`）。
+3. PostgreSQL 19 で起動し、空のデータベースを初期化する。
+4. 退避したダンプを復元する。
+
+開発用コンテナ `dev-db` の例です。本番の Compose ではサービス名 `db` と、実際のボリューム名に読み替えてください。
+
+```bash
+docker exec dev-db pg_dumpall -U postgres > pg18.sql
+docker rm -f dev-db
+docker volume rm pgdata
+# Dockerfile.db から 19 のイメージを作り直し、dev-db を起動してから
+docker exec -i dev-db psql -U postgres < pg18.sql
+```
+
+### pg_upgrade で変換する
+
+公式イメージのメジャーアップグレード手順に従い、18 のデータディレクトリを `pg_upgrade` で 19 に変換してから起動する方法もあります。ボリュームを消さずに移したいときに使います。変換前のボリュームは必ず退避してください。
