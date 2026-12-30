@@ -230,6 +230,7 @@ pub mod keys {
         "recruitment.command.cancel_permission_denied";
     pub const RECRUITMENT_COMMAND_CHANGE_PERMISSION_DENIED: &str =
         "recruitment.command.change_permission_denied";
+    pub const RECRUITMENT_COMMAND_NEW_POSTED: &str = "recruitment.command.new_posted";
     pub const RECRUITMENT_COMMAND_POSTPONE_SUCCESS: &str = "recruitment.command.postpone_success";
     pub const RECRUITMENT_COMMAND_POSTPONE_EVENT_DATE_PASSED: &str =
         "recruitment.command.postpone_event_date_passed";
@@ -263,6 +264,8 @@ pub mod keys {
     pub const APP_ERROR_CONFIG: &str = "app_error.config";
     pub const APP_ERROR_VALIDATION: &str = "app_error.validation";
     pub const APP_ERROR_DISCORD_OPERATION: &str = "app_error.discord_operation";
+    pub const APP_ERROR_RECRUITMENT_CHANNEL_POST_FAILED: &str =
+        "app_error.recruitment_channel_post_failed";
     pub const APP_ERROR_CHANNEL_CREATION_FAILED: &str = "app_error.channel_creation_failed";
     pub const APP_ERROR_IN_CATEGORY_CHANNEL: &str = "app_error.in_category_channel";
 
@@ -734,6 +737,7 @@ pub enum MessageTextId {
     RecruitmentCommandCancelTimeout,
     RecruitmentCommandCancelPermissionDenied,
     RecruitmentCommandChangePermissionDenied,
+    RecruitmentCommandNewPosted,
     RecruitmentCommandPostponeSuccess,
     RecruitmentCommandPostponeEventDatePassed,
 
@@ -758,6 +762,7 @@ pub enum MessageTextId {
     AppErrorConfig,
     AppErrorValidation,
     AppErrorDiscordOperation,
+    AppErrorRecruitmentChannelPostFailed,
     AppErrorChannelCreationFailed,
     AppErrorInCategoryChannel,
 
@@ -1291,6 +1296,7 @@ impl MessageTextId {
             MessageTextId::RecruitmentCommandChangePermissionDenied => {
                 keys::RECRUITMENT_COMMAND_CHANGE_PERMISSION_DENIED
             }
+            MessageTextId::RecruitmentCommandNewPosted => keys::RECRUITMENT_COMMAND_NEW_POSTED,
             MessageTextId::RecruitmentCommandPostponeSuccess => {
                 keys::RECRUITMENT_COMMAND_POSTPONE_SUCCESS
             }
@@ -1335,6 +1341,9 @@ impl MessageTextId {
             MessageTextId::AppErrorConfig => keys::APP_ERROR_CONFIG,
             MessageTextId::AppErrorValidation => keys::APP_ERROR_VALIDATION,
             MessageTextId::AppErrorDiscordOperation => keys::APP_ERROR_DISCORD_OPERATION,
+            MessageTextId::AppErrorRecruitmentChannelPostFailed => {
+                keys::APP_ERROR_RECRUITMENT_CHANNEL_POST_FAILED
+            }
             MessageTextId::AppErrorChannelCreationFailed => keys::APP_ERROR_CHANNEL_CREATION_FAILED,
             MessageTextId::AppErrorInCategoryChannel => keys::APP_ERROR_IN_CATEGORY_CHANNEL,
 
@@ -2147,6 +2156,7 @@ mod tests {
             MessageTextId::RecruitmentCommandCancelTimeout,
             MessageTextId::RecruitmentCommandCancelPermissionDenied,
             MessageTextId::RecruitmentCommandChangePermissionDenied,
+            MessageTextId::RecruitmentCommandNewPosted,
             MessageTextId::RecruitmentCommandPostponeSuccess,
             MessageTextId::RecruitmentCommandPostponeEventDatePassed,
             MessageTextId::MessagesWelcome,
@@ -2187,6 +2197,7 @@ mod tests {
             MessageTextId::AppErrorConfig,
             MessageTextId::AppErrorValidation,
             MessageTextId::AppErrorDiscordOperation,
+            MessageTextId::AppErrorRecruitmentChannelPostFailed,
             MessageTextId::AppErrorChannelCreationFailed,
             MessageTextId::AppErrorInCategoryChannel,
             MessageTextId::ScheduleCommandGenerateLoading,

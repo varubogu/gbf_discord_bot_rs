@@ -28,6 +28,9 @@ pub enum AppError {
     #[error("チャンネルの作成に失敗しました")]
     ChannelCreationFailed,
 
+    #[error("マルチ募集チャンネルへの投稿に失敗しました")]
+    RecruitmentChannelPostFailed,
+
     #[error("このコマンドはカテゴリチャンネル内で実行できません")]
     InCategoryChannelError,
 }
@@ -120,6 +123,9 @@ impl AppError {
                 format!("Discord操作エラー: {e}")
             }
             AppError::ChannelCreationFailed => "チャンネルの作成に失敗しました。".to_string(),
+            AppError::RecruitmentChannelPostFailed => {
+                "マルチ募集チャンネルに投稿できなかったため、募集を作成しませんでした。".to_string()
+            }
             AppError::InCategoryChannelError => {
                 "このコマンドはカテゴリ外のチャンネルで実行してください。".to_string()
             }

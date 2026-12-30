@@ -428,6 +428,16 @@ async fn resolve_user_error_message(
                 .await
                 .unwrap_or_else(|_| app_error.user_message())
         }
+        AppError::RecruitmentChannelPostFailed => message_service
+            .get_message(
+                db,
+                MessageTextId::AppErrorRecruitmentChannelPostFailed.as_str(),
+                HashMap::new(),
+                guild_id,
+                Some(&locale),
+            )
+            .await
+            .unwrap_or_else(|_| app_error.user_message()),
         AppError::ChannelCreationFailed => message_service
             .get_message(
                 db,

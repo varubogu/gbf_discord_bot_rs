@@ -14,6 +14,9 @@ app_error.discord:
 app_error.discord_operation:
   en: "Discord operation error: {{message}}"
   ja: "Discord操作エラー: {{message}}"
+app_error.recruitment_channel_post_failed:
+  en: "Could not post to the multi recruitment channel, so the recruitment was not created. Please ask an administrator to check the channel registration and the bot's view/post permissions."
+  ja: "マルチ募集チャンネルに投稿できなかったため、募集を作成しませんでした。チャンネルの登録内容と、Botの閲覧・投稿権限を管理者に確認してください。"
 app_error.in_category_channel:
   en: "Please run this command outside the category."
   ja: "このコマンドはカテゴリ外のチャンネルで実行してください。"
@@ -524,6 +527,9 @@ recruitment.command.change_no_changes:
 recruitment.command.change_success:
   en: "Recruitment details have been updated."
   ja: "募集内容を更新しました。"
+recruitment.command.new_posted:
+  en: "Recruitment posted to <#{{channel_id}}>.\n{{message_url}}"
+  ja: "<#{{channel_id}}> に募集を投稿しました。\n{{message_url}}"
 recruitment.command.postpone_event_date_passed:
   en: "The departure time has already passed, so this recruitment cannot be postponed."
   ja: "既に出発時刻を過ぎているため、この募集は遅らせられません。"

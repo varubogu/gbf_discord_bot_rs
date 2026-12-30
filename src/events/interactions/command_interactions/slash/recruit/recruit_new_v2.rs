@@ -1,12 +1,7 @@
-use crate::errors::RecruitmentError;
-use crate::events::converters::{to_create_action_row, to_create_embed};
-use crate::facades::recruitment;
-use crate::gateway::PoiseDiscordGateway;
-use crate::types::{AppError, PoiseContext, Result};
-use poise::serenity_prelude::CreateActionRow;
-use std::sync::Arc;
+use crate::types::{PoiseContext, Result};
 
 use super::super::autocomplete::{battle_style_auto_complete, quest_auto_complete};
+use super::recruit_new_common::{RecruitNewInput, create_recruitment};
 
 #[poise::command(
     slash_command,
@@ -38,54 +33,15 @@ pub async fn recruit_new_v2(
     #[description_localized("ja", "解散時刻（カンマ区切り、最大3つ。例: 1時間前, 21:00, 2日前）")]
     dismissal_times: Option<String>,
 ) -> Result<()> {
-    ctx.defer().await?;
-
-    // ギルドIDを取得
-    let guild_id = ctx
-        .guild_id()
-        .ok_or_else(|| AppError::from(RecruitmentError::GuildOnly))?;
-
-    let app_state = &ctx.data().app_state;
-
-    // Gateway作成
-    let gateway = PoiseDiscordGateway::new(Arc::clone(&ctx.serenity_context().http));
-
-    // Facade呼び出し（データ作成とDB保存、message_id=0で仮保存）
-    let result = recruitment::new_recruit::new_recruitment(
-        app_state,
-        &gateway,
-        guild_id.get(),
-        ctx.channel_id().get(),
-        &quest,
-        battle_style,
-        Some(event_date),
-        true, // ボタン版
-        dismissal_times,
-        ctx.author().id.get(),
+    create_recruitment(
+        ctx,
+        RecruitNewInput {
+            quest,
+            event_date,
+            battle_style,
+            dismissal_times,
+            use_buttons: true,
+        },
     )
-    .await?;
-
-    // ドメイン型をpoise型に変換
-    let poise_components: Vec<CreateActionRow> =
-        result.components.iter().map(to_create_action_row).collect();
-
-    // メッセージ送信（events層で実行）
-    let reply = poise::CreateReply::default()
-        .content(&result.message_content)
-        .embed(to_create_embed(&result.embed_content))
-        .components(poise_components);
-
-    let message = ctx.send(reply).await?;
-    let message_id = message.message().await?.id.get();
-
-    // message_idをDBに更新
-    recruitment::new_recruit::update_message_id(
-        app_state,
-        guild_id.get(),
-        result.recruitment_id,
-        message_id,
-    )
-    .await?;
-
-    Ok(())
+    .await
 }

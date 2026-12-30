@@ -9,6 +9,7 @@ pub mod quest_management_service;
 pub mod quest_query_service;
 pub mod recruit_datetime_service;
 pub mod recruit_list;
+pub mod recruitment_channel_service;
 pub mod recruitment_creation_service;
 pub mod recruitment_participants_service;
 pub mod recruitment_query_service;
