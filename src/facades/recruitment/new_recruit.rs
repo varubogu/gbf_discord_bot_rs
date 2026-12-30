@@ -1,9 +1,10 @@
-use crate::gateway::DiscordGuildGateway;
+use crate::gateway::{DiscordGuildGateway, DiscordMessageGateway};
 use crate::infrastructure::database::session::set_current_guild_id;
 use crate::presenter::RecruitmentPresenter;
 use crate::services::guild_environment_service::GuildEnvironmentService;
 use crate::services::recruitment::new;
 use crate::services::recruitment::recruit_datetime_service::parse_quest_departure_datetime;
+use crate::services::recruitment::recruitment_channel_service::RecruitmentChannelService;
 use crate::services::recruitment::recruitment_update_service::RecruitmentUpdateService;
 use crate::services::recruitment::role_notification::RoleNotificationService;
 use crate::services::schedule::{
@@ -17,15 +18,23 @@ use crate::services::unified_datetime_parser::{
 };
 use crate::types;
 use crate::types::AppState;
-use crate::types::discord::{ActionRowContent, DiscordMessageId, EmbedContent};
-use sea_orm::TransactionTrait;
-use tracing::{debug, info, instrument};
+use crate::types::discord::{
+    ActionRowContent, DiscordChannelId, DiscordMessageId, EmbedContent, MessageContent,
+};
+use sea_orm::{DatabaseTransaction, TransactionTrait};
+use tracing::{debug, error, info, instrument, warn};
 
 /// 募集作成結果（events層でのメッセージ送信用）
 #[derive(Debug, Clone)]
 pub struct RecruitmentResult {
     /// DB保存後の募集ID
     pub recruitment_id: i32,
+    /// 募集の投稿先チャンネルID
+    pub channel_id: u64,
+    /// マルチ募集チャンネルへ投稿済みの場合のメッセージID
+    ///
+    /// `None`の場合は未投稿のため、events層がコマンドの応答として投稿する
+    pub posted_message_id: Option<u64>,
     /// メッセージ本文
     pub message_content: String,
     /// Embed内容
@@ -38,11 +47,14 @@ pub struct RecruitmentResult {
 
 /// 新しい募集を開始する
 ///
+/// マルチ募集チャンネルが登録されていて、コマンドを実行したチャンネルと異なる場合は、
+/// マルチ募集チャンネルへの投稿までをこの関数で行う。投稿に失敗した場合は募集を保存しない。
+///
 /// # 引数
 /// * `app_state` - アプリケーション状態
 /// * `gateway` - Discord Gateway
 /// * `guild_id` - ギルドID
-/// * `channel_id` - チャンネルID
+/// * `invoked_channel_id` - コマンドを実行したチャンネルID
 /// * `quest_alias` - クエスト名またはエイリアス
 /// * `battle_style_id` - 攻略方法ID（オプション）
 /// * `event_date_input` - 開催日時入力（オプション）
@@ -52,14 +64,15 @@ pub struct RecruitmentResult {
 ///
 /// # 戻り値
 /// RecruitmentResult - 募集ID、表示用メッセージ、Embed、コンポーネント等
-/// 注: message_idは0で仮保存されるため、events層でメッセージ送信後に`update_message_id`を呼び出すこと
+/// 注: `posted_message_id`が`None`の場合、message_idは0で仮保存されているため、
+/// events層でメッセージ送信後に`update_message_id`を呼び出すこと
 #[allow(clippy::too_many_arguments)]
 #[instrument(level = "debug", skip(app_state, gateway))]
 pub async fn new_recruitment<G>(
     app_state: &AppState,
     gateway: &G,
     guild_id: u64,
-    channel_id: u64,
+    invoked_channel_id: u64,
     quest_alias: &str,
     battle_style_id: Option<i32>,
     event_date_input: Option<String>,
@@ -68,7 +81,7 @@ pub async fn new_recruitment<G>(
     host_discord_user_id: u64,
 ) -> types::Result<RecruitmentResult>
 where
-    G: DiscordGuildGateway + Sync,
+    G: DiscordGuildGateway + DiscordMessageGateway + Sync,
 {
     info!("BattleRecruitmentFacade::new_recruitment - 新しい募集を開始します");
     let conn = app_state.guild_db();
@@ -80,6 +93,11 @@ where
     let result = async {
         // Repositoryの取得
         let battle_recruitment_repo = app_state.repositories.battle_recruitments;
+
+        // 投稿先チャンネルを決定
+        let channel_id = RecruitmentChannelService::new(app_state.repositories.guild_channel)
+            .resolve_post_channel_id(&txn, guild_id as i64, invoked_channel_id)
+            .await?;
 
         // タイムゾーンを取得
         let timezone_repo = app_state.repositories.guild_settings;
@@ -294,6 +312,8 @@ where
 
         Ok(RecruitmentResult {
             recruitment_id: recruitment.id,
+            channel_id,
+            posted_message_id: None,
             message_content: recruitment_data.message_content.clone(),
             embed_content,
             components,
@@ -307,10 +327,90 @@ where
     .await;
 
     match result {
+        Ok(recruitment_result) if recruitment_result.channel_id != invoked_channel_id => {
+            post_to_recruitment_channel(app_state, gateway, txn, recruitment_result).await
+        }
         Ok(recruitment_result) => {
             txn.commit().await?;
             Ok(recruitment_result)
         }
+        Err(e) => {
+            txn.rollback().await?;
+            Err(e)
+        }
+    }
+}
+
+/// マルチ募集チャンネルへ募集を投稿し、メッセージIDを保存してコミットする
+///
+/// 投稿に失敗した場合はロールバックし、募集を残さない。
+/// 投稿後の保存に失敗した場合は、参加操作のできない投稿が残らないようメッセージを削除する。
+async fn post_to_recruitment_channel<G>(
+    app_state: &AppState,
+    gateway: &G,
+    txn: DatabaseTransaction,
+    recruitment_result: RecruitmentResult,
+) -> types::Result<RecruitmentResult>
+where
+    G: DiscordMessageGateway + Sync,
+{
+    let recruitment_id = recruitment_result.recruitment_id;
+    let channel_id = DiscordChannelId::new(recruitment_result.channel_id);
+    let content = MessageContent::new()
+        .with_text(&recruitment_result.message_content)
+        .with_embed(recruitment_result.embed_content.clone())
+        .with_components(recruitment_result.components.clone());
+
+    let message_id = match gateway.send_message(channel_id, content).await {
+        Ok(message_id) => message_id,
+        Err(e) => {
+            error!(
+                error = %e,
+                channel_id = channel_id.get(),
+                "マルチ募集チャンネルへの投稿に失敗したため、募集を登録しません"
+            );
+            txn.rollback().await?;
+            return Err(types::AppError::RecruitmentChannelPostFailed);
+        }
+    };
+
+    if let Err(e) = save_posted_message_id(app_state, txn, recruitment_id, message_id).await {
+        if let Err(delete_error) = gateway.delete_message(channel_id, message_id).await {
+            warn!(
+                error = %delete_error,
+                channel_id = channel_id.get(),
+                message_id = message_id.get(),
+                "保存に失敗した募集の投稿を削除できませんでした"
+            );
+        }
+        return Err(e);
+    }
+
+    info!(
+        recruitment_id,
+        channel_id = channel_id.get(),
+        message_id = message_id.get(),
+        "マルチ募集チャンネルに募集を投稿しました"
+    );
+    Ok(RecruitmentResult {
+        posted_message_id: Some(message_id.get()),
+        ..recruitment_result
+    })
+}
+
+/// 投稿済みメッセージIDを保存してコミットする（失敗時はロールバックする）
+async fn save_posted_message_id(
+    app_state: &AppState,
+    txn: DatabaseTransaction,
+    recruitment_id: i32,
+    message_id: DiscordMessageId,
+) -> types::Result<()> {
+    let update_service = RecruitmentUpdateService::new(app_state.repositories.battle_recruitments);
+    match update_service
+        .update_message_id(&txn, recruitment_id, message_id)
+        .await
+    {
+        Ok(()) => Ok(txn.commit().await?),
         Err(e) => {
             txn.rollback().await?;
             Err(e)

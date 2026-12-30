@@ -15,6 +15,8 @@ This feature helps you gather participants for a co-op (multi) battle.
 2. Choose `/recruit_new` (reaction style) or `/recruit_new_v2` (button style)
 3. Enter the quest name and time, then send
 
+> If the server has a registered multi recruitment channel, the recruitment is posted there and a link to it is shown in the channel where you ran the command. Otherwise, it is posted in the channel where you ran the command.
+
 <a id="quest-datetime-input"></a>
 
 ## Tips for entering quest date/time

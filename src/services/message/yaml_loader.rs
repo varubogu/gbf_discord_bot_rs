@@ -647,6 +647,9 @@ pub fn get_yaml_message(message_id: &str, locale: &str) -> Option<String> {
             )
             .to_string(),
         ),
+        keys::RECRUITMENT_COMMAND_NEW_POSTED => {
+            Some(t!(keys::RECRUITMENT_COMMAND_NEW_POSTED, locale = locale).to_string())
+        }
         keys::RECRUITMENT_COMMAND_POSTPONE_SUCCESS => {
             Some(t!(keys::RECRUITMENT_COMMAND_POSTPONE_SUCCESS, locale = locale).to_string())
         }
@@ -859,6 +862,13 @@ pub fn get_yaml_message(message_id: &str, locale: &str) -> Option<String> {
         keys::APP_ERROR_DISCORD_OPERATION => {
             Some(t!(keys::APP_ERROR_DISCORD_OPERATION, locale = locale).to_string())
         }
+        keys::APP_ERROR_RECRUITMENT_CHANNEL_POST_FAILED => Some(
+            t!(
+                keys::APP_ERROR_RECRUITMENT_CHANNEL_POST_FAILED,
+                locale = locale
+            )
+            .to_string(),
+        ),
         keys::APP_ERROR_CHANNEL_CREATION_FAILED => {
             Some(t!(keys::APP_ERROR_CHANNEL_CREATION_FAILED, locale = locale).to_string())
         }

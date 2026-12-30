@@ -2,9 +2,13 @@
 //
 // 対象: src/facades/recruitment/new_recruit.rs
 
+use gbf_discord_bot_rs::errors::GatewayError;
+use gbf_discord_bot_rs::facades::channel::channel_management_facade::ChannelManagementFacade;
 use gbf_discord_bot_rs::facades::recruitment::new_recruit;
 use gbf_discord_bot_rs::infrastructure::database::session::set_current_guild_id;
-use gbf_discord_bot_rs::models::entities::worker::battle_recruitments;
+use gbf_discord_bot_rs::models::entities::worker::{battle_recruitments, scheduled_tasks};
+use gbf_discord_bot_rs::types::discord::DiscordMessageId;
+use gbf_discord_bot_rs::types::{AppError, AppState};
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, TransactionTrait};
 use std::sync::Arc;
 
@@ -448,4 +452,199 @@ async fn test_new_recruitment_battle_style_not_found() {
         "エラーメッセージが期待と異なります: {}",
         err_msg
     );
+}
+
+// =================================================
+// new_recruitment（投稿先チャンネル）
+// =================================================
+
+/// マルチ募集チャンネルを登録する
+async fn register_recruitment_channel(app_state: &Arc<AppState>, guild_id: u64, channel_id: u64) {
+    ChannelManagementFacade::new(app_state.clone())
+        .register_channel(
+            guild_id as i64,
+            "新規募集テストギルド".to_string(),
+            2,
+            channel_id as i64,
+        )
+        .await
+        .unwrap();
+}
+
+/// ギルドの募集を全件取得する
+async fn find_recruitments(app_state: &AppState, guild_id: u64) -> Vec<battle_recruitments::Model> {
+    let txn = app_state.guild_db().begin().await.unwrap();
+    set_current_guild_id(&txn, guild_id as i64).await.unwrap();
+    let recruitments = battle_recruitments::Entity::find()
+        .filter(battle_recruitments::Column::GuildId.eq(guild_id as i64))
+        .all(&txn)
+        .await
+        .unwrap();
+    txn.commit().await.unwrap();
+    recruitments
+}
+
+/// ギルドの予定タスクを全件取得する
+async fn find_scheduled_tasks(app_state: &AppState, guild_id: u64) -> Vec<scheduled_tasks::Model> {
+    let txn = app_state.guild_db().begin().await.unwrap();
+    set_current_guild_id(&txn, guild_id as i64).await.unwrap();
+    let tasks = scheduled_tasks::Entity::find()
+        .filter(scheduled_tasks::Column::GuildId.eq(guild_id as i64))
+        .all(&txn)
+        .await
+        .unwrap();
+    txn.commit().await.unwrap();
+    tasks
+}
+
+/// 3-1: 正常系 - マルチ募集チャンネルが登録済みならそのチャンネルに投稿する（ボタン版・リアクション版）
+#[tokio::test]
+async fn test_new_recruitment_posts_to_registered_channel() {
+    for (offset, use_buttons) in [(30, true), (31, false)] {
+        let app_state = Arc::new(create_test_app_state().await);
+        let guild_id = NEW_GUILD_ID + offset;
+        let invoked_channel_id = NEW_CHANNEL_ID + offset;
+        let recruitment_channel_id = invoked_channel_id + 10_000;
+        let posted_message_id = 555_000 + offset;
+        register_recruitment_channel(&app_state, guild_id, recruitment_channel_id).await;
+
+        let mut mock_gateway = MockTestGateway::new();
+        setup_new_recruitment_gateway(&mut mock_gateway);
+        mock_gateway
+            .expect_send_message()
+            .times(1)
+            .withf(move |channel_id, content| {
+                channel_id.get() == recruitment_channel_id
+                    && content.text.is_some()
+                    && content.embeds.len() == 1
+                    && content.components.is_empty() != use_buttons
+            })
+            .returning(move |_, _| Ok(DiscordMessageId::new(posted_message_id)));
+
+        let result = new_recruit::new_recruitment(
+            &app_state,
+            &mock_gateway,
+            guild_id,
+            invoked_channel_id,
+            "アルバハHL",
+            None,
+            Some("明日 21:00".to_string()),
+            use_buttons,
+            Some("1時間前".to_string()),
+            TEST_USER_ID,
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(result.channel_id, recruitment_channel_id);
+        assert_eq!(result.posted_message_id, Some(posted_message_id));
+        assert_eq!(result.reaction_emojis.is_empty(), use_buttons);
+
+        // 募集レコードが投稿先のチャンネル・メッセージを指していること
+        let recruitments = find_recruitments(&app_state, guild_id).await;
+        assert_eq!(recruitments.len(), 1);
+        assert_eq!(recruitments[0].channel_id, recruitment_channel_id as i64);
+        assert_eq!(recruitments[0].message_id, posted_message_id as i64);
+
+        // 出発通知・解散・投稿削除の予定も投稿先のチャンネルに登録されていること
+        let tasks = find_scheduled_tasks(&app_state, guild_id).await;
+        assert!(!tasks.is_empty(), "予定が登録されていません");
+        for task in tasks {
+            assert_eq!(task.channel_id, Some(recruitment_channel_id as i64));
+        }
+    }
+}
+
+/// 3-2: 正常系 - マルチ募集チャンネルが未登録なら実行したチャンネルを投稿先とし、Gatewayでは投稿しない
+#[tokio::test]
+async fn test_new_recruitment_without_registered_channel_uses_invoked_channel() {
+    let app_state = Arc::new(create_test_app_state().await);
+    let guild_id = NEW_GUILD_ID + 32;
+    let invoked_channel_id = NEW_CHANNEL_ID + 32;
+    let mut mock_gateway = MockTestGateway::new();
+    setup_new_recruitment_gateway(&mut mock_gateway);
+    mock_gateway.expect_send_message().never();
+
+    let result = new_recruit::new_recruitment(
+        &app_state,
+        &mock_gateway,
+        guild_id,
+        invoked_channel_id,
+        "アルバハHL",
+        None,
+        None,
+        true,
+        None,
+        TEST_USER_ID,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(result.channel_id, invoked_channel_id);
+    assert_eq!(result.posted_message_id, None);
+}
+
+/// 3-3: 正常系 - マルチ募集チャンネル内で実行した場合はコマンドの応答として投稿する
+#[tokio::test]
+async fn test_new_recruitment_in_registered_channel_is_not_posted_by_gateway() {
+    let app_state = Arc::new(create_test_app_state().await);
+    let guild_id = NEW_GUILD_ID + 33;
+    let invoked_channel_id = NEW_CHANNEL_ID + 33;
+    register_recruitment_channel(&app_state, guild_id, invoked_channel_id).await;
+    let mut mock_gateway = MockTestGateway::new();
+    setup_new_recruitment_gateway(&mut mock_gateway);
+    mock_gateway.expect_send_message().never();
+
+    let result = new_recruit::new_recruitment(
+        &app_state,
+        &mock_gateway,
+        guild_id,
+        invoked_channel_id,
+        "アルバハHL",
+        None,
+        None,
+        true,
+        None,
+        TEST_USER_ID,
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(result.channel_id, invoked_channel_id);
+    assert_eq!(result.posted_message_id, None);
+}
+
+/// 3-4: 異常系 - マルチ募集チャンネルへの投稿に失敗したら募集を残さない
+#[tokio::test]
+async fn test_new_recruitment_post_failure_rolls_back() {
+    let app_state = Arc::new(create_test_app_state().await);
+    let guild_id = NEW_GUILD_ID + 34;
+    let invoked_channel_id = NEW_CHANNEL_ID + 34;
+    register_recruitment_channel(&app_state, guild_id, invoked_channel_id + 10_000).await;
+    let mut mock_gateway = MockTestGateway::new();
+    setup_new_recruitment_gateway(&mut mock_gateway);
+    mock_gateway
+        .expect_send_message()
+        .times(1)
+        .returning(|_, _| Err(GatewayError::send_message_failed("Missing Access")));
+
+    let result = new_recruit::new_recruitment(
+        &app_state,
+        &mock_gateway,
+        guild_id,
+        invoked_channel_id,
+        "アルバハHL",
+        None,
+        None,
+        true,
+        None,
+        TEST_USER_ID,
+    )
+    .await;
+
+    assert!(matches!(
+        result,
+        Err(AppError::RecruitmentChannelPostFailed)
+    ));
+    assert!(find_recruitments(&app_state, guild_id).await.is_empty());
 }

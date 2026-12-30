@@ -255,10 +255,24 @@ For detailed specs, technical implementation, and error handling, see:
 - Actor: user who wants to create a recruitment
 - Summary:
   - Start a transaction in the facade and resolve quest info and battle type
+  - Resolve the destination channel (see "Destination channel" below)
   - Send the recruitment message to Discord and initialize reactions
-  - Persist recruitment info and the host (actor) Discord user ID to DB
+  - Persist recruitment info (including the destination channel) and the host (actor) Discord user ID to DB
 - On success: pin the recruitment message to the top of the thread (future consideration)
 - Failure: if DB persistence fails, delete the message and rollback
+
+#### Destination channel
+
+`/recruit_new` and `/recruit_new_v2` post to the same "multi recruitment" channel (`channel_types.id = 2`) used by scheduled and auto recruitment.
+
+| Multi recruitment channel | Destination | Command response |
+|---|---|---|
+| Registered (different from the invoking channel) | Multi recruitment channel | A link to the recruitment post, in the invoking channel |
+| Registered (same as the invoking channel) | Invoking channel | The recruitment post itself |
+| Not registered | Invoking channel | The recruitment post itself |
+
+- Departure notifications, dismissal notifications, and post deletion are also scheduled against the actual destination channel
+- Posting to the multi recruitment channel happens in the same transaction as saving the recruitment. If posting fails (deleted channel, missing bot permissions, etc.), the recruitment is not saved and the actor is asked to check the registration and permissions. The bot does not fall back to the invoking channel in this case
 
 ### `/recruit_change` (change) (work in progress)
 - Input:
